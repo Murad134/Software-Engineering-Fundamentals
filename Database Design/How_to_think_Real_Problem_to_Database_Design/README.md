@@ -1,3 +1,5 @@
+# Database Design — English Version
+
 # 1. Database Design
 
 Database design is the process of organizing application data into tables, defining relationships between entities, selecting appropriate data types, and enforcing business rules through constraints.
@@ -1255,3 +1257,983 @@ A reliable Train Ticket Booking System requires more than a collection of relate
 The schema must represent the business entities correctly, while constraints, transactions, concurrency control, idempotency, and asynchronous processing preserve the system's critical invariants.
 
 The most important invariant is that **a trip seat must never be allocated to two active bookings simultaneously**. The database schema and booking workflow must work together to enforce that rule, even when multiple requests, payment callbacks, and expiration workers execute concurrently.
+
+---
+
+# Database Design — বাংলা সংস্করণ
+
+## ১. ডেটাবেস ডিজাইন
+
+ডেটাবেস ডিজাইন হলো অ্যাপ্লিকেশনের ডেটাকে টেবিলে সাজানো, Entity-গুলোর মধ্যে Relationship নির্ধারণ করা, উপযুক্ত Data Type নির্বাচন করা এবং Constraint-এর মাধ্যমে Business Rule কার্যকর করার প্রক্রিয়া।
+
+Train Ticket Booking System-এ Database Design বিশেষভাবে গুরুত্বপূর্ণ, কারণ একই সময়ে একাধিক যাত্রী একই Seat বুক করার চেষ্টা করতে পারেন। Payment Notification দেরিতে এলে, Booking Request পুনরায় পাঠানো হলে, অথবা Background Worker মেয়াদোত্তীর্ণ Reservation প্রসেস করলে—সব অবস্থাতেই ডেটাবেসের Consistency বজায় রাখতে হবে।
+
+এই ডিজাইনে PostgreSQL-কে Primary Transactional Database হিসেবে ব্যবহার করা হয়েছে।
+
+প্রধান লক্ষ্যগুলো হলো:
+
+- যাত্রী, ট্রেন, ট্রিপ এবং সিটের সঠিক তথ্য সংরক্ষণ করা।
+- একই সিট একাধিকবার বুক হওয়া প্রতিরোধ করা।
+- Payment-এর জন্য ১০ মিনিটের Temporary Seat Reservation সমর্থন করা।
+- Payment Attempt, Webhook Event, Ticket Issuance এবং Refund Track করা।
+- পুরোনো Booking ও Payment-এর ইতিহাস সংরক্ষণ করা।
+- Foreign Key, Unique Constraint এবং Transaction দিয়ে Data Integrity বজায় রাখা।
+- Transactional Outbox Pattern-এর মাধ্যমে নির্ভরযোগ্য Asynchronous Processing সমর্থন করা।
+
+### ১.১ Requirement বোঝা
+
+Database Table তৈরি করার আগে Business Problem বুঝতে হবে। কোন Table দরকার তা অনুমান করে Schema বানানো উচিত নয়; Requirement থেকে Schema তৈরি করতে হবে।
+
+#### ১.১.১ সমস্যাটি বোঝা
+
+ধরা যাক, একজন যাত্রী Train 725-এ ঢাকা থেকে যশোর যেতে চান এবং পাশাপাশি চারটি সিট—`A1`, `A2`, `A3`, `A4`—বুক করতে চান।
+
+সিস্টেমকে যা করতে হবে:
+
+1. Booking করা যাত্রীকে শনাক্ত করা।
+2. চাওয়া Route ও Date অনুযায়ী Train এবং Scheduled Trip খুঁজে বের করা।
+3. নির্বাচিত Trip-এ সিটগুলো Available কি না যাচাই করা।
+4. চারটি সিট একসঙ্গে Reserve করা।
+5. ১০ মিনিটের Payment Deadline-সহ Booking তৈরি করা।
+6. সমর্থিত Payment Gateway দিয়ে Payment শুরু করা।
+7. Booking Confirm করার আগে Payment Result যাচাই করা।
+8. বৈধ Payment না হলে Booking Expire করে সিট ছেড়ে দেওয়া।
+9. একই সময়ে অন্য যাত্রীর একই সিট Reserve করা ঠেকানো।
+10. Booking সফলভাবে Confirm হলে Ticket তৈরি করা।
+11. Cancellation ও Refund সমর্থন করা।
+12. Duplicate Request, Duplicate Webhook, দেরিতে আসা Notification এবং ব্যর্থ Background Job সামলানো।
+
+এই Requirement-গুলোই Database-এর Entity, Attribute, Relationship, Constraint এবং Transaction Boundary নির্ধারণ করে।
+
+#### ১.১.২ Functional Requirements
+
+Functional Requirement বলে সিস্টেম কী কী কাজ করবে।
+
+| Requirement | Database-এর দায়িত্ব |
+|---|---|
+| Passenger Registration | `users`-এ যাত্রীর Account রাখা |
+| Train Management | `trains`-এ ট্রেনের তথ্য রাখা |
+| Station Management | `stations`-এ পুনর্ব্যবহারযোগ্য Station রাখা |
+| Trip Scheduling | `trips`-এ নির্দিষ্ট Journey রাখা |
+| Route Management | `trip_stops`-এ ক্রমানুসারে Stop রাখা |
+| Seat Availability | `trip_seats`-এ Trip-ভিত্তিক Seat রাখা |
+| Booking Creation | `bookings`-এ Reservation রাখা |
+| একাধিক Seat নির্বাচন | `booking_seats` দিয়ে Seat-গুলো Booking-এর সঙ্গে যুক্ত করা |
+| Payment Processing | `payments`-এ Payment Attempt Track করা |
+| Webhook Processing | `payment_events`-এ Gateway Notification Track করা |
+| Ticket Generation | `tickets`-এ Issued Ticket রাখা |
+| Refund Processing | `refunds`-এ Refund Attempt Track করা |
+| Event Publishing | `outbox_events`-এ Pending Event রাখা |
+
+#### ১.১.৩ Non-Functional Requirements
+
+Non-Functional Requirement বলে সিস্টেম কতটা নির্ভরযোগ্য ও দক্ষভাবে কাজ করবে।
+
+| Requirement | Database Design-এর পদ্ধতি |
+|---|---|
+| Consistency | Transaction, Constraint এবং Row-Level Locking |
+| Concurrency Safety | Seat Allocate করার আগে সংশ্লিষ্ট Row Lock ও Validate করা |
+| Reliability | স্থায়ী Payment Record এবং Transactional Outbox Event |
+| Idempotency | Unique Idempotency Key ও Gateway Event Identifier |
+| Performance | বেশি ব্যবহৃত Filter ও Join Column-এ Index |
+| Auditability | Booking, Payment ও Refund-এর ইতিহাস রাখা |
+| Scalability | Entity-র দায়িত্ব আলাদা রাখা এবং বাস্তব Workload মেপে Optimize করা |
+
+**মূলনীতি:** Database Design-এর কাজ শুধু ডেটা রাখা নয়; Business Invariant-গুলোও সুরক্ষিত রাখা।
+
+### ১.২ Business Rule শনাক্ত করা
+
+Business Rule হলো এমন শর্ত, যা সিস্টেমের পুরো Lifecycle জুড়ে সত্য থাকতে হবে।
+
+| Business Rule | Database Design-এ প্রভাব |
+|---|---|
+| একজন User একাধিক Booking করতে পারেন | `bookings.user_id` → `users.id` |
+| একটি Train একাধিক Trip চালাতে পারে | `trips.train_id` → `trains.id` |
+| একটি Trip-এ একাধিক Seat থাকতে পারে | `trip_seats.trip_id` → `trips.id` |
+| আলাদা Trip-এ একই Seat Number থাকতে পারে | `UNIQUE (trip_id, seat_number)` |
+| একটি Booking-এ একাধিক Seat থাকতে পারে | `booking_seats` Junction Table |
+| একই Seat একই সময়ে দুইটি Active Booking-এ বরাদ্দ হতে পারবে না | Transactional Allocation ও নির্ভরযোগ্য Seat Ownership |
+| Booking-এর Payment Deadline থাকে | `bookings.expires_at` |
+| একটি Booking-এ একাধিক Payment Attempt হতে পারে | `payments.booking_id` |
+| একই Webhook Event দুইবার কার্যকর করা যাবে না | Gateway Event ID-তে Unique Constraint |
+| Ticket একটি Booking-এর অন্তর্ভুক্ত | `tickets.booking_id` → `bookings.id` |
+| Confirm হওয়ার পরেই Ticket দেওয়া যাবে | Ticket Issuance Workflow-তে Booking Status যাচাই |
+| Refund-এর পরিমাণ Refund-যোগ্য অর্থের বেশি হতে পারবে না | Transactional Refund Processing-এ Financial Validation |
+| একই Booking Request পুনরায় এলে Duplicate Booking তৈরি হবে না | Scoped Idempotency Key ও Unique Constraint |
+
+কিছু Rule সরাসরি Database Constraint দিয়ে নিশ্চিত করা যায়। অন্যগুলো একাধিক Record-এর বর্তমান অবস্থার ওপর নির্ভর করে, তাই Transaction এবং Application-Level Workflow দরকার।
+
+### ১.৩ মূল Booking Scenario
+
+ধরা যাক, একজন যাত্রী চারটি Seat বুক করছেন এবং প্রতিটি Seat-এর মূল্য BDT 800।
+
+| বিষয় | মান |
+|---|---:|
+| Passenger | U101 |
+| Trip | TR101 |
+| নির্বাচিত Seat | A1, A2, A3, A4 |
+| Seat সংখ্যা | 4 |
+| প্রতি Seat-এর মূল্য | BDT 800 |
+| মোট Booking Amount | BDT 3,200 |
+| Payment Deadline | ১০ মিনিট |
+
+শুরুতে Booking-এর Status হবে `PENDING_PAYMENT`; নির্বাচিত Seat-গুলো Temporary Hold-এ থাকবে।
+
+**Payment সফল হলে:**
+
+1. Payment Result যাচাই করতে হবে।
+2. Booking এখনও Confirm করার উপযুক্ত কি না যাচাই করতে হবে।
+3. Booking এখনও প্রয়োজনীয় Seat-গুলোর মালিক কি না নিশ্চিত করতে হবে।
+4. Booking Confirm করতে হবে।
+5. Seat Status `BOOKED` করতে হবে।
+6. Ticket ইস্যু করতে হবে।
+7. প্রয়োজনীয় Notification Event প্রকাশ করতে হবে।
+
+**Booking Expire হলে:**
+
+1. Booking এখনও Expire করার উপযুক্ত কি না যাচাই করতে হবে।
+2. Status `EXPIRED` করতে হবে।
+3. ওই Booking-এর মালিকানাধীন Seat ছেড়ে দিতে হবে।
+4. Booking ও Payment-এর ইতিহাস সংরক্ষণ করতে হবে।
+
+কোনো Historical Record হারানো বা একই Seat একাধিকবার Allocate না করেই Database-কে দুই ধরনের Workflow সমর্থন করতে হবে।
+
+## ২. Entity শনাক্ত করা
+
+Entity হলো এমন একটি স্বতন্ত্র Business Object, যার তথ্য Application-এ সংরক্ষণ করা দরকার।
+
+### ২.১ Entity তালিকা
+
+| Entity | কাজ |
+|---|---|
+| `users` | যাত্রীর Account Information |
+| `stations` | পুনর্ব্যবহারযোগ্য Railway Station |
+| `trains` | Train-এর স্থায়ী/তুলনামূলক স্থিতিশীল তথ্য |
+| `trips` | নির্দিষ্ট সময়সূচির Journey |
+| `trip_stops` | Trip-এর Station-গুলোর ক্রম ও Arrival/Departure Time |
+| `trip_seats` | Trip-ভিত্তিক Seat Inventory ও বর্তমান Allocation |
+| `bookings` | Passenger Reservation ও Booking Lifecycle |
+| `booking_seats` | নির্বাচিত Seat এবং Booking-এর সময়কার Fare Snapshot |
+| `payments` | Payment Attempt ও তার ফলাফল |
+| `payment_events` | Gateway Webhook Event ও Processing Status |
+| `tickets` | ইস্যু করা Ticket |
+| `refunds` | Refund Attempt ও ফলাফল |
+| `outbox_events` | Transaction Commit-এর পর প্রকাশ করার অপেক্ষায় থাকা Event |
+
+প্রতিটি Table-এর আলাদা দায়িত্ব থাকা উচিত। এতে Schema বোঝা, রক্ষণাবেক্ষণ, পরীক্ষা এবং সম্প্রসারণ সহজ হয়।
+
+### ২.২ `trains` ও `trips` আলাদা কেন?
+
+Train এবং Trip একই বিষয় নয়।
+
+উদাহরণ:
+
+- Train: Train 725, Sundarban Express।
+- Trip 1: ২৭ অক্টোবর ২০২৬ তারিখে Train 725-এর যাত্রা।
+- Trip 2: ২৮ অক্টোবর ২০২৬ তারিখে Train 725-এর যাত্রা।
+
+Train একই থাকে, কিন্তু তার Scheduled Journey আলাদা সময়ে হয়।
+
+- `trains`-এ Train-এর স্থিতিশীল তথ্য থাকে।
+- `trips`-এ নির্দিষ্ট Scheduled Journey থাকে।
+- `trip_seats`-এ প্রতিটি Journey-এর Seat Inventory থাকে।
+
+সব Journey Date ও Seat Availability `trains`-এ রাখলে স্থায়ী Train Information এবং Trip-ভিত্তিক Data এক Table-এ মিশে যাবে। আলাদা Entity ব্যবহার করলে অপ্রয়োজনীয় Data Duplication কমে এবং Trip অনুযায়ী Seat Allocation করা যায়।
+
+### ২.৩ `stations` ও `trip_stops` আলাদা কেন?
+
+Dhaka বা Jashore হলো পুনর্ব্যবহারযোগ্য Station। কিন্তু একটি Trip-এ সেই Station-এর অবস্থান ও সময়সূচি আলাদা তথ্য।
+
+উদাহরণস্বরূপ, একটি Trip-এর Stop হতে পারে:
+
+| Trip | Sequence | Station |
+|---|---:|---|
+| TR101 | 1 | Dhaka |
+| TR101 | 2 | Biman Bandar |
+| TR101 | 3 | Ishwardi |
+| TR101 | 4 | Jashore |
+
+`stations` প্রতিটি Station একবার রাখে; `trip_stops` প্রতিটি Trip-এ Station-এর ক্রম ও সময় রাখে। এতে Intermediate Stop এবং Trip-ভিত্তিক Arrival/Departure Time সমর্থন করা যায়।
+
+### ২.৪ `trip_seats` কেন দরকার?
+
+`A1`-এর মতো একই Physical Seat আলাদা Trip-এ বুক হতে পারে। একটি Trip-এর Seat Availability অন্য Trip-কে প্রভাবিত করা উচিত নয়।
+
+| Trip | Seat | Status |
+|---|---|---|
+| TR101 | A1 | BOOKED |
+| TR102 | A1 | AVAILABLE |
+
+তাই Bookable Seat-এর Logical Identity হলো `(trip_id, seat_number)`। `UNIQUE (trip_id, seat_number)` একই Trip-এ একই Seat-এর Duplicate Record ঠেকায়। `trip_seats`-ই Seat-এর বর্তমান Allocation State-এর নির্ভরযোগ্য উৎস।
+
+### ২.৫ `bookings` ও `booking_seats` আলাদা কেন?
+
+Booking পুরো Reservation-কে বোঝায়; Booking Seat Association ওই Booking-এ নির্বাচিত একটি Seat বোঝায়।
+
+`bookings`-এ B101 একবার থাকবে। `booking_seats`-এ B101-এর জন্য TS101, TS102, TS103 এবং TS104—চারটি Row থাকবে। এতে একটি Booking-এর অধীনে একাধিক Seat রাখা যায় এবং Booking-Level তথ্য Seat-Level তথ্য থেকে আলাদা থাকে।
+
+### ২.৬ `payments` ও `payment_events` আলাদা কেন?
+
+Payment হলো আর্থিক লেনদেনের একটি Attempt; Payment Event হলো সেই Attempt সম্পর্কে Gateway-এর Notification।
+
+একজন যাত্রী Payment শুরু করতে পারেন, Gateway Pending Result দিতে পারে, পরে Webhook Success জানাতে পারে এবং একই Webhook আবারও আসতে পারে। `payments` Payment Attempt ও বর্তমান Status রাখে; `payment_events` আসা Webhook ও তার Processing Status রাখে। Gateway Event ID-তে Unique Constraint একই Event বারবার কার্যকর হওয়া ঠেকাতে সাহায্য করে।
+
+### ২.৭ `outbox_events` কেন দরকার?
+
+Database Booking Confirm করার পর Event প্রকাশ করার আগেই Application Crash করলে Ticket Generation-এর মতো কাজ বাদ পড়তে পারে।
+
+Transactional Outbox Pattern-এ Booking Confirmation এবং Outbox Event একই Database Transaction-এ Insert হয়। পরে Background Worker Event প্রকাশ করে এবং Publication Status আপডেট করে। তবে Event একাধিকবার প্রকাশিত হতে পারে, তাই Consumer-দেরও Idempotent হতে হবে।
+
+## ৩. Database Normalization ও Denormalization
+
+Normalization ডেটার অপ্রয়োজনীয় পুনরাবৃত্তি কমায় এবং Insert, Update ও Delete Anomaly প্রতিরোধ করে।
+
+Train Booking-এর মতো Transactional System-এ প্রথমে Normalized Relational Schema তৈরি করা উচিত। Business Requirement অনুযায়ী প্রয়োজন হলেই Intentional Duplication করা উচিত।
+
+### ৩.১ First Normal Form (1NF)
+
+**নিয়ম:** প্রতিটি Column-এ একটি Logical Value থাকবে; Repeating Group আলাদা Row-তে রাখা হবে।
+
+ভুল উদাহরণ: `booking_id`, `user_id`, `seats`—যেখানে `seats` Column-এ `A1, A2, A3, A4` একসঙ্গে রাখা হয়েছে। এতে প্রতিটি Seat Validate করা, Join করা এবং Seat-Level Constraint দেওয়া কঠিন হয়।
+
+সঠিকভাবে `bookings`-এ Booking একবার এবং `booking_seats`-এ প্রতিটি Seat-এর জন্য আলাদা Row রাখতে হবে।
+
+### ৩.২ Second Normal Form (2NF)
+
+**নিয়ম:** Table-কে 1NF পূরণ করতে হবে এবং প্রতিটি Non-Key Attribute পুরো Candidate Key-এর ওপর নির্ভর করবে, Composite Key-এর কেবল একটি অংশের ওপর নয়।
+
+ধরা যাক, `booking_seats(booking_id, trip_seat_id, train_name)`-এর Primary Key হলো `(booking_id, trip_seat_id)`। `train_name` যদি Trip-এর Train-এর ওপর নির্ভর করে, তাহলে প্রতিটি Booking Seat-এ Train Name পুনরাবৃত্তি করা অপ্রয়োজনীয়।
+
+তাই Train Information `trains`-এ, Journey Information `trips`-এ এবং Association `booking_seats`-এ রাখুন। `booking_seats`-এ `(booking_id, trip_seat_id)` Composite Primary Key এবং Seat-এর Fare Snapshot রাখা যায়।
+
+### ৩.৩ Third Normal Form (3NF)
+
+**নিয়ম:** Table-কে 2NF পূরণ করতে হবে এবং Non-Key Attribute অন্য Non-Key Attribute-এর ওপর Transitive Dependency তৈরি করবে না।
+
+`train_name` যদি `train_id`-এর ওপর নির্ভর করে, তাহলে প্রতিটি Trip-এ Train Name রাখার বদলে `trains` Table-এ Train Name রাখুন এবং `trips.train_id` Foreign Key দিয়ে সংযোগ করুন। এতে Train Information পরিবর্তন হলে অসামঞ্জস্য কমে।
+
+### ৩.৪ `trip_seats` ও `booking_seats`—দুই জায়গায় Fare কেন?
+
+দুই Column-এর অর্থ আলাদা:
+
+- `trip_seats.fare`: ওই Trip-এর Seat-এর বর্তমান Fare।
+- `booking_seats.fare`: Booking তৈরি করার সময় যাত্রী যে Fare গ্রহণ করেছেন তার Snapshot।
+
+ধরা যাক, Booking-এর সময় `A1`-এর মূল্য BDT 800; পরে মূল্য BDT 900 হলো। পুরোনো Booking-এ BDT 800-ই প্রযোজ্য থাকবে। তাই `booking_seats`-এ Fare রাখা ইচ্ছাকৃত Historical Duplication, ভুল Normalization নয়।
+
+### ৩.৫ কখন Denormalization ব্যবহার করব?
+
+Denormalization হলো Read Performance বাড়াতে Data ইচ্ছাকৃতভাবে Duplicate বা Precompute করা।
+
+উদাহরণ:
+
+- Available Seat-এর Cached Count।
+- Precomputed Trip Search Result।
+- দৈনিক Booking Total-এর Reporting Table।
+
+তবে Seat Inventory-এর নির্ভরযোগ্য উৎস Transactional Booking System-ই থাকবে।
+
+এই Project-এ:
+
+1. Transactional Data-এর জন্য Normalized PostgreSQL Table ব্যবহার করুন।
+2. ঘন ঘন চালানো Query-তে Index দিন।
+3. Measurement-এ প্রয়োজন প্রমাণিত হলে Cache বা Read Model যোগ করুন।
+4. আলাদাভাবে আপডেট হওয়া Availability Cache-কে Seat Allocation-এর চূড়ান্ত সিদ্ধান্ত হিসেবে ব্যবহার করবেন না।
+
+## ৪. Attribute নির্ধারণ
+
+Attribute একটি Entity-এর বৈশিষ্ট্য বর্ণনা করে। প্রতিটি Attribute-এর জন্য ঠিক করতে হবে:
+
+1. এটি কোন তথ্য বোঝায়?
+2. কোন Data Type উপযুক্ত?
+3. `NULL` হতে পারবে কি?
+4. Unique Constraint দরকার কি?
+5. অন্য Entity-কে Reference করে কি?
+6. Default Value বা Validation Constraint দরকার কি?
+
+এই Schema PostgreSQL-ভিত্তিক Data Type ব্যবহার করে। বাস্তব SQL Migration-এ UUID Generation, Enum Definition, Default এবং অতিরিক্ত Constraint নির্ধারণ করতে হবে।
+
+### ৪.১ `users`
+
+**উদ্দেশ্য:** যাত্রীর Account Information রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `name` | VARCHAR(100) | Required |
+| `email` | VARCHAR(255) | Unique, Required |
+| `created_at` | TIMESTAMPTZ | Required; বর্তমান সময় Default |
+
+এই উদাহরণে Password Field দেখানো হয়নি। Application নিজে Password পরিচালনা করলে Plaintext Password নয়, Secure Password Hash রাখতে হবে। External Identity Provider ব্যবহার করলে তার Unique Provider Identifier রাখতে হবে।
+
+### ৪.২ `stations`
+
+**উদ্দেশ্য:** পুনর্ব্যবহারযোগ্য Railway Station রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `code` | VARCHAR(20) | Unique Station Code |
+| `name` | VARCHAR(150) | Required Station Name |
+
+একটি Station একবার সংরক্ষণ করে প্রয়োজনমতো Foreign Key দিয়ে Reference করা উচিত।
+
+### ৪.৩ `trains`
+
+**উদ্দেশ্য:** Train-এর তুলনামূলক স্থিতিশীল তথ্য রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `train_number` | VARCHAR(30) | Unique Train Number |
+| `train_name` | VARCHAR(150) | Required |
+
+প্রতিটি Booking বা Seat Record-এ Train-এর তথ্য পুনরাবৃত্তি করা উচিত নয়।
+
+### ৪.৪ `trips`
+
+**উদ্দেশ্য:** নির্দিষ্ট Scheduled Journey রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `train_id` | UUID | `trains.id`-এর Foreign Key |
+| `departure_station_id` | UUID | `stations.id`-এর Foreign Key |
+| `arrival_station_id` | UUID | `stations.id`-এর Foreign Key |
+| `departure_time` | TIMESTAMPTZ | Required |
+| `arrival_time` | TIMESTAMPTZ | Required |
+| `status` | VARCHAR(30) | Scheduled, Cancelled, Completed ইত্যাদি |
+
+গুরুত্বপূর্ণ Constraint:
+
+- স্পষ্টভাবে অনুমোদিত না হলে Departure ও Arrival Station একই হওয়া উচিত নয়।
+- Arrival Time অবশ্যই Departure Time-এর পরে হতে হবে।
+- Trip Status নির্ধারিত অনুমোদিত Value-গুলোর একটি হতে হবে।
+
+উদাহরণ: `CHECK (arrival_time > departure_time)`। এটি ধরে নেয় যে একটি Trip-এর সামগ্রিক Departure ও Arrival Time দিয়ে Journey প্রকাশ করা হচ্ছে।
+
+### ৪.৫ `trip_stops`
+
+**উদ্দেশ্য:** Trip-এ অতিক্রম করা Station-গুলো ক্রমানুসারে রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `trip_id` | UUID | Composite Primary Key-এর অংশ; Foreign Key |
+| `station_id` | UUID | `stations.id`-এর Foreign Key |
+| `stop_sequence` | INTEGER | Composite Primary Key-এর অংশ |
+| `arrival_time` | TIMESTAMPTZ | প্রথম Stop-এর জন্য NULL হতে পারে |
+| `departure_time` | TIMESTAMPTZ | শেষ Stop-এর জন্য NULL হতে পারে |
+
+Composite Primary Key: `PRIMARY KEY (trip_id, stop_sequence)`।
+
+Business Rule অনুযায়ী, একই Trip-এ একটি Station একবারের বেশি থাকা ঠেকাতে `(trip_id, station_id)`-এ Optional Unique Constraint যোগ করা যায়।
+
+### ৪.৬ `trip_seats`
+
+**উদ্দেশ্য:** প্রতিটি Trip-এর Seat Inventory ও বর্তমান Allocation রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `trip_id` | UUID | `trips.id`-এর Foreign Key |
+| `seat_number` | VARCHAR(20) | Required |
+| `fare` | NUMERIC(12,2) | Non-negative Fare |
+| `status` | VARCHAR(30) | `AVAILABLE`, `HELD`, `BOOKED`, `BLOCKED` |
+| `booking_id` | UUID | Nullable; `bookings.id`-এর Foreign Key |
+| `hold_expires_at` | TIMESTAMPTZ | Nullable Hold Deadline |
+
+প্রয়োজনীয় Constraint: `UNIQUE (trip_id, seat_number)`।
+
+সম্ভাব্য Consistency Rule:
+
+- `AVAILABLE`: বর্তমান Booking Owner থাকবে না।
+- `HELD`: একটি Booking সাময়িকভাবে Seat-এর মালিক হবে।
+- `BOOKED`: Confirmed Booking Seat-এর মালিক হবে।
+- `BLOCKED`: Operator Seat-টি Unavailable করেছেন।
+
+এসব Rule উপযুক্ত Database Constraint ও Transactional Update দিয়ে বাস্তবায়ন করতে হবে।
+
+### ৪.৭ `bookings`
+
+**উদ্দেশ্য:** Passenger Reservation ও Booking Lifecycle রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `user_id` | UUID | `users.id`-এর Foreign Key |
+| `trip_id` | UUID | `trips.id`-এর Foreign Key |
+| `status` | VARCHAR(30) | Booking Lifecycle Status |
+| `total_amount` | NUMERIC(12,2) | Non-negative Total |
+| `expires_at` | TIMESTAMPTZ | Payment Deadline |
+| `idempotency_key` | VARCHAR(100) | Retry করা Request শনাক্ত করে |
+| `created_at` | TIMESTAMPTZ | Creation Timestamp |
+| `updated_at` | TIMESTAMPTZ | সর্বশেষ Update Timestamp |
+
+`(user_id, idempotency_key)`-এ Unique Constraint একই User একই Idempotency Key দিয়ে পুনরায় Request করলে Duplicate Booking আটকাতে পারে।
+
+Idempotency Key Optional হলে Unique Constraint-এ PostgreSQL-এর `NULL`-সংক্রান্ত আচরণ বিবেচনা করতে হবে। Idempotency দরকার এমন Request-এ Key বাধ্যতামূলক করুন অথবা Unique Semantics স্পষ্টভাবে নির্ধারণ করুন।
+
+### ৪.৮ `booking_seats`
+
+**উদ্দেশ্য:** Booking-কে নির্বাচিত Seat-এর সঙ্গে যুক্ত করা এবং গ্রহণ করা Fare সংরক্ষণ করা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `booking_id` | UUID | Foreign Key ও Composite Primary Key-এর অংশ |
+| `trip_seat_id` | UUID | Foreign Key ও Composite Primary Key-এর অংশ |
+| `fare` | NUMERIC(12,2) | Booking-এর সময়কার Fare Snapshot |
+
+Composite Primary Key: `PRIMARY KEY (booking_id, trip_seat_id)`।
+
+পুরোনো Booking-এর Seat Association সংরক্ষণ করতে হলে `trip_seat_id`-কে এই Historical Table-এ Unique করবেন না। বর্তমান Seat Ownership নিয়ন্ত্রণ হবে `trip_seats.booking_id`, Seat Status, Row Locking এবং Transactional Validation দিয়ে।
+
+### ৪.৯ `payments`
+
+**উদ্দেশ্য:** Payment Attempt ও আর্থিক ফলাফল রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `booking_id` | UUID | `bookings.id`-এর Foreign Key |
+| `gateway_transaction_id` | VARCHAR(150) | দেওয়া হলে Unique |
+| `idempotency_key` | VARCHAR(100) | Duplicate Payment Attempt ঠেকায় |
+| `amount` | NUMERIC(12,2) | Non-negative Amount |
+| `currency` | CHAR(3) | Currency Code, যেমন `BDT` |
+| `status` | VARCHAR(30) | Payment Lifecycle Status |
+| `created_at` | TIMESTAMPTZ | Creation Timestamp |
+| `updated_at` | TIMESTAMPTZ | সর্বশেষ Update Timestamp |
+
+একটি Booking-এ একাধিক Payment Attempt থাকতে পারে। Production System-এ Idempotency Key-এর Scope ঠিক করে উপযুক্ত Unique Constraint দিতে হবে।
+
+একই অর্থ দুইবার আদায় হওয়া ঠেকাতে হবে এবং একাধিক Successful Payment হলে অতিরিক্ত অর্থ Capture, Reject বা Refund করার আগে Reconciliation করতে হবে।
+
+### ৪.১০ `payment_events`
+
+**উদ্দেশ্য:** Gateway Webhook Event ও Processing Status রাখা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `gateway_event_id` | VARCHAR(200) | Unique Gateway Event ID |
+| `payment_id` | UUID | `payments.id`-এর Foreign Key |
+| `event_type` | VARCHAR(100) | Event Category |
+| `processing_status` | VARCHAR(30) | `RECEIVED`, `PROCESSED`, `FAILED` |
+| `received_at` | TIMESTAMPTZ | Event পাওয়ার সময় |
+| `processed_at` | TIMESTAMPTZ | Nullable Processing Timestamp |
+
+Unique Gateway Event ID একই Event-কে একাধিক স্বতন্ত্র Processing Record হিসেবে সংরক্ষণ করা ঠেকায়। Production System-এ Financial Change করার আগে Webhook Signature ও Provider Reference যাচাই করতে হবে।
+
+### ৪.১১ `tickets`
+
+**উদ্দেশ্য:** ইস্যু করা Travel Ticket সংরক্ষণ করা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `booking_id` | UUID | `bookings.id`-এর Foreign Key |
+| `ticket_number` | VARCHAR(100) | Unique Ticket Number |
+| `status` | VARCHAR(30) | `ISSUED`, `USED`, `CANCELLED` |
+| `issued_at` | TIMESTAMPTZ | Ticket ইস্যুর সময় |
+
+এই ডিজাইনে একটি Ticket Record একটি Booking-এর Ticket Document বোঝায়। `tickets.booking_id`-এ Unique Constraint একটি Booking-এর জন্য সর্বোচ্চ একটি Ticket Record নিশ্চিত করে।
+
+Ticket ইস্যুর আগে Booking Confirm হয়েছে কি না যাচাই করতে হবে। শুধু Foreign Key দিয়ে এই Rule নিশ্চিত করা যায় না; Transactional Workflow দরকার। প্রতিটি Passenger বা Seat-এর জন্য আলাদা Ticket দরকার হলে Ticket-কে সংশ্লিষ্ট `booking_seats` বা Passenger Record-এর সঙ্গে যুক্ত করতে হবে।
+
+### ৪.১২ `refunds`
+
+**উদ্দেশ্য:** Refund Attempt ও ফলাফল Track করা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `payment_id` | UUID | `payments.id`-এর Foreign Key |
+| `gateway_refund_id` | VARCHAR(150) | দেওয়া হলে Unique |
+| `amount` | NUMERIC(12,2) | Positive Refund Amount |
+| `status` | VARCHAR(30) | `PENDING`, `SUCCEEDED`, `FAILED` |
+| `created_at` | TIMESTAMPTZ | Creation Timestamp |
+
+Refund Processing-এ Refund-যোগ্য Amount যাচাই, Duplicate Refund ঠেকানো এবং Gateway Outcome Reconcile করা দরকার। Positive Amount-এর জন্য `CHECK (amount > 0)` ব্যবহার করা যায়। সব Successful Refund-এর মোট পরিমাণ Refund-যোগ্য Amount অতিক্রম করতে পারবে না।
+
+### ৪.১৩ `outbox_events`
+
+**উদ্দেশ্য:** Database Transaction Commit হওয়ার পরে প্রকাশ করতে হবে এমন Event সংরক্ষণ করা।
+
+| Attribute | Data Type | Constraint / উদ্দেশ্য |
+|---|---|---|
+| `id` | UUID | Primary Key |
+| `event_type` | VARCHAR(100) | Event Category |
+| `aggregate_id` | UUID | সংশ্লিষ্ট Business Entity-এর Identifier |
+| `payload` | JSONB | Event Data |
+| `created_at` | TIMESTAMPTZ | Creation Timestamp |
+| `published_at` | TIMESTAMPTZ | Nullable Publication Timestamp |
+
+যে Business Operation Event তৈরি করে, সেই Operation-এর একই Transaction-এ Outbox Event Insert করতে হবে। পরে Background Worker Pending Event Publish করে Publication State Update করবে।
+
+Production-এ Retry Count, Next Attempt Time, Lease Information এবং Error Details যোগ করার কথা বিবেচনা করুন। `aggregate_id` সাধারণত Generic Identifier; এটি স্বয়ংক্রিয়ভাবে `bookings.id`-এর Foreign Key নয়। বিভিন্ন Entity-র Event থাকলে Aggregate Type রাখুন অথবা আরও স্পষ্ট Schema ব্যবহার করুন।
+
+## ৫. Relationship নির্ধারণ
+
+Relationship বোঝায় এক Table-এর Record অন্য Table-এর Record-এর সঙ্গে কীভাবে যুক্ত।
+
+### ৫.১ Relationship-এর ধরন
+
+- **One-to-One (1:1):** একটি Record অন্য Table-এর সর্বোচ্চ একটি Record-এর সঙ্গে যুক্ত। উদাহরণ: এই ডিজাইনে একটি Booking-এর সর্বোচ্চ একটি Ticket।
+- **One-to-Many (1:N):** একটি Record-এর সঙ্গে অন্য Table-এর একাধিক Record যুক্ত হতে পারে। উদাহরণ: একজন User-এর অনেক Booking থাকতে পারে; `bookings.user_id` হলো Foreign Key।
+- **Many-to-Many (M:N):** দুই পাশের একাধিক Record পরস্পরের একাধিক Record-এর সঙ্গে যুক্ত হতে পারে। উদাহরণ: একটি Booking-এ একাধিক Trip Seat থাকে এবং সময়ের সঙ্গে একটি Trip Seat-এর একাধিক Historical Booking Association থাকতে পারে। এটি `booking_seats` Junction Table দিয়ে প্রকাশ করা হয়।
+
+### ৫.২ Train Booking System-এর Relationship
+
+| Relationship | ধরন | Implementation |
+|---|---|---|
+| User → Bookings | 1:N | `bookings.user_id` |
+| Train → Trips | 1:N | `trips.train_id` |
+| Station → Departure Trips | 1:N | `trips.departure_station_id` |
+| Station → Arrival Trips | 1:N | `trips.arrival_station_id` |
+| Trip → Trip Stops | 1:N | `trip_stops.trip_id` |
+| Station → Trip Stops | 1:N | `trip_stops.station_id` |
+| Trip → Trip Seats | 1:N | `trip_seats.trip_id` |
+| Trip → Bookings | 1:N | `bookings.trip_id` |
+| Booking → Booking Seats | 1:N | `booking_seats.booking_id` |
+| Trip Seat → Booking Seat History | সময়ের সঙ্গে 1:N | `booking_seats.trip_seat_id` |
+| Booking → Payments | 1:N | `payments.booking_id` |
+| Payment → Payment Events | 1:N | `payment_events.payment_id` |
+| Booking → Ticket | 1:0..1 | Unique `tickets.booking_id` |
+| Payment → Refunds | 1:N | `refunds.payment_id` |
+
+### ৫.৩ Junction Table কেন দরকার?
+
+ধরা যাক, Booking `B101`-এ `A1`, `A2`, `A3`, `A4` Seat আছে। Booking একবার `bookings`-এ থাকবে এবং প্রতিটি Seat-এর জন্য `booking_seats`-এ আলাদা Association Row থাকবে।
+
+এতে চারটি Booking-Seat Association থাকলেও Booking থাকবে একটি। Seat-Level History সংরক্ষণ করা যাবে, কিন্তু সামগ্রিক Booking Information বারবার রাখতে হবে না। চারটি Seat-এর প্রতিটির Fare BDT 800 হলে মোট BDT 3,200।
+
+## ৬. Status Management
+
+Booking, Seat, Payment এবং Ticket-এর Status আলাদাভাবে পরিচালনা করতে হবে, কারণ প্রতিটির Lifecycle আলাদা।
+
+Payment সফল হলেও Booking Confirm করার যোগ্য নাও হতে পারে। Ticket কেবল Confirmation-এর পরে ইস্যু করা উচিত; Cancellation-এর পরেও Refund Pending থাকতে পারে।
+
+### ৬.১ Booking Status
+
+| Status | অর্থ |
+|---|---|
+| `PENDING_PAYMENT` | Booking তৈরি হয়েছে; Payment এখনও সফলভাবে যাচাই হয়নি |
+| `CONFIRMED` | Payment ও Reservation Eligibility যাচাইয়ের পর Booking Confirm হয়েছে |
+| `EXPIRED` | Payment Deadline পেরিয়ে Reservation Expire হয়েছে |
+| `FAILED` | নির্ধারিত Policy অনুযায়ী Booking Process ব্যর্থ হয়েছে |
+| `CANCELLED` | Booking Cancel করা হয়েছে |
+| `REFUND_PENDING` | Refund Processing চলছে |
+| `REFUNDED` | Refund সম্পন্ন হয়েছে |
+
+Allowed Status Transition স্পষ্টভাবে নির্ধারণ করতে হবে। যেমন, Expired Booking-কে শুধু দেরিতে Webhook-এ Success এসেছে বলে স্বয়ংক্রিয়ভাবে Confirm করা যাবে না।
+
+### ৬.২ Seat Status
+
+| Status | অর্থ |
+|---|---|
+| `AVAILABLE` | Seat বুক করার জন্য Available |
+| `HELD` | Booking-এর জন্য সাময়িকভাবে Hold করা |
+| `BOOKED` | Confirmed Booking-এর জন্য বরাদ্দ |
+| `BLOCKED` | Operator বা Administrator Seat-টি বন্ধ করেছেন |
+
+Seat Status ও বর্তমান `booking_id` সামঞ্জস্যপূর্ণ হতে হবে:
+
+- `AVAILABLE`: `booking_id` ও `hold_expires_at` হবে `NULL`।
+- `HELD`: `booking_id` মালিক Booking-কে এবং `hold_expires_at` Deadline-কে নির্দেশ করবে।
+- `BOOKED`: `booking_id` Confirmed Booking-কে নির্দেশ করবে।
+- `BLOCKED`: Seat নতুন Booking-এ Allocate করা যাবে না।
+
+উপযুক্ত Check Constraint ও Transactional Update দিয়ে এই Invariant-গুলো বাস্তবায়ন করা যায়।
+
+### ৬.৩ Payment Status
+
+| Status | অর্থ |
+|---|---|
+| `PENDING` | Payment শুরু হয়েছে বা Final Result-এর অপেক্ষায় |
+| `SUCCEEDED` | Gateway Payment সফল বলে নিশ্চিত করেছে |
+| `FAILED` | Payment ব্যর্থ হয়েছে |
+| `CANCELLED` | Payment Attempt Cancel হয়েছে |
+| `REFUND_PENDING` | Refund Processing চলছে |
+| `REFUNDED` | Refund সম্পন্ন হয়েছে |
+
+শুধু Browser Redirect-এর ফল দেখে নয়, Verified Gateway Information অনুযায়ী Payment Status নির্ধারণ করতে হবে।
+
+### ৬.৪ Ticket Status
+
+| Status | অর্থ |
+|---|---|
+| `NOT_ISSUED` | Ticket ইস্যু হয়নি |
+| `ISSUED` | Ticket ইস্যু হয়েছে |
+| `USED` | Journey-তে Ticket ব্যবহার হয়েছে |
+| `CANCELLED` | Ticket Cancel হয়েছে |
+
+Ticket Row ইস্যুর আগে নাও থাকতে পারে, তাই `NOT_ISSUED` Database-এ Stored Status না হয়ে Application State-ও হতে পারে।
+
+### ৬.৫ Status Flow
+
+```mermaid
+flowchart TD
+    A["Seat AVAILABLE"] --> B["Booking তৈরি ও Seat Hold"]
+    B --> C["Booking PENDING_PAYMENT"]
+    C --> D{"Payment Verified এবং Reservation Valid?"}
+    D -->|হ্যাঁ| E["Booking CONFIRMED"]
+    E --> F["Seat BOOKED"]
+    F --> G["Ticket ISSUED"]
+    G --> H["Ticket USED"]
+    D -->|না, Deadline শেষ| I["Booking EXPIRED"]
+    I --> J["নিজের Booking-এর Seat Release"]
+    J --> A
+    E --> K["Cancellation Request"]
+    K --> L["Cancellation Policy প্রয়োগ"]
+    L --> M["Refund PENDING"]
+    M --> N["Refund SUCCEEDED অথবা FAILED"]
+```
+
+**গুরুত্বপূর্ণ:** Payment Success হলেই Booking Confirm হয় না। Backend-কে Status, Expiry Policy, Reservation Eligibility এবং Seat Ownership যাচাই করে তারপর Transition Commit করতে হবে।
+
+## ৭. Data Integrity ও Constraint
+
+Data Integrity মানে সংরক্ষিত Data যেন Application-এর Business Rule অনুযায়ী বৈধ ও সামঞ্জস্যপূর্ণ থাকে। Application Code-এ Bug থাকলেও Constraint ভুল Data Reject করতে সাহায্য করে।
+
+### ৭.১ Primary Key
+
+Primary Key প্রতিটি Record-কে স্বতন্ত্রভাবে শনাক্ত করে।
+
+```sql
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE
+);
+```
+
+`id` User-কে শনাক্ত করে; Unique Email Constraint একই Email একাধিকবার ব্যবহার ঠেকায়।
+
+### ৭.২ Foreign Key
+
+Foreign Key নিশ্চিত করে যে Reference করা Record বিদ্যমান।
+
+```sql
+ALTER TABLE bookings
+ADD CONSTRAINT fk_bookings_user
+FOREIGN KEY (user_id)
+REFERENCES users(id);
+```
+
+এতে অস্তিত্বহীন User-এর জন্য Booking তৈরি করা যায় না। Delete Behavior সতর্কভাবে নির্বাচন করতে হবে; Booking ও Financial History সাধারণত Cascade Delete না করে সংরক্ষণ করা উচিত।
+
+### ৭.৩ Unique Constraint
+
+Unique Constraint Duplicate Value বা Duplicate Combination ঠেকায়।
+
+```sql
+UNIQUE (trip_id, seat_number)
+```
+
+একই Trip-এ একই Seat-এর একাধিক Definition ঠেকায়।
+
+```sql
+UNIQUE (trip_id, stop_sequence)
+```
+
+একই Trip-এ দুইটি Stop-এর একই Sequence Number হওয়া ঠেকায়।
+
+```sql
+UNIQUE (gateway_event_id)
+```
+
+একই Gateway Event ID-কে একাধিক স্বতন্ত্র Event হিসেবে Record করা ঠেকায়।
+
+Unique Constraint বাস্তব Business Invariant প্রকাশ করতে ব্যবহার করুন; শুধু Index তৈরির সুবিধার জন্য নয়।
+
+### ৭.৪ Check Constraint
+
+Check Constraint একই Row-এর Column Value বা তাদের Combination-এর শর্ত নিশ্চিত করে।
+
+```sql
+CHECK (fare >= 0)
+```
+
+```sql
+CHECK (total_amount >= 0)
+```
+
+```sql
+CHECK (arrival_time > departure_time)
+```
+
+একাধিক Row-এর ওপর নির্ভরশীল Rule—যেমন মোট Seat Capacity বা একাধিক Refund-এর মোট পরিমাণ—শুধু Check Constraint দিয়ে নিশ্চিত করা যায় না। এর জন্য Transactional Logic, উপযুক্ত Schema Design অথবা অন্য Database Mechanism দরকার।
+
+### ৭.৫ Index
+
+Index Query Performance বাড়ায়, কারণ PostgreSQL-কে কম Data Scan করতে হয়।
+
+| Table | Index | উদ্দেশ্য |
+|---|---|---|
+| `trips` | `(departure_station_id, arrival_station_id, departure_time)` | সাধারণ Trip Search Filter |
+| `trip_stops` | `(trip_id, stop_sequence)` | Stop-এর ক্রমানুসারে Retrieval; Composite Primary Key-ও এটি সমর্থন করে |
+| `trip_seats` | `(trip_id, status)` | Trip ও Status অনুযায়ী Seat Filter |
+| `bookings` | `(user_id, created_at)` | Passenger Booking History |
+| `bookings` | `(status, expires_at)` | Expire করার উপযুক্ত Booking খোঁজা |
+| `booking_seats` | `(trip_seat_id)` | Seat-এর Historical Association খোঁজা |
+| `payments` | `(booking_id, created_at)` | Booking-এর Payment History |
+| `payment_events` | `(processing_status, received_at)` | Processing-এর অপেক্ষায় থাকা Webhook খোঁজা |
+| `outbox_events` | `(published_at, created_at)` | Unpublished Event খোঁজা |
+
+PostgreSQL-এ Primary Key ও Unique Constraint নিজস্ব Supporting Index তৈরি করে। প্রয়োজন মেপে Index তৈরি করুন; অপ্রয়োজনীয় Duplicate Index এড়িয়ে চলুন। সঠিক Index নির্ভর করে Query Pattern, Selectivity, Table Size এবং Query Plan-এর ওপর।
+
+## ৮. Transaction ও Concurrency Control
+
+Transaction হলো সম্পর্কিত Database Operation-এর একটি Logical Unit। PostgreSQL-এ Transaction-এর সব পরিবর্তন Commit হতে পারে, অথবা কোনো Operation ব্যর্থ হলে Rollback করা যায়।
+
+ACID Property:
+
+- **Atomicity:** সব Operation একসঙ্গে সফল হবে, নতুবা Rollback হবে।
+- **Consistency:** Constraint ও Business Invariant বৈধ থাকবে।
+- **Isolation:** নির্বাচিত Isolation Level অনুযায়ী Concurrent Transaction নিয়ন্ত্রিত হবে।
+- **Durability:** Commit করা পরিবর্তন Database-এর Durability Guarantee অনুযায়ী টিকে থাকবে।
+
+### ৮.১ Transaction কেন দরকার?
+
+একজন যাত্রী চারটি Seat নির্বাচন করলে সিস্টেমকে:
+
+1. সব Seat নির্বাচিত Trip-এর অন্তর্ভুক্ত কি না Validate করতে হবে।
+2. Seat Row Lock করতে হবে অথবা নিরাপদভাবে Claim করতে হবে।
+3. সব Seat Available কি না নিশ্চিত করতে হবে।
+4. Booking তৈরি করতে হবে।
+5. Booking-Seat Association তৈরি করতে হবে।
+6. Seat Allocation Update করতে হবে।
+7. সব পরিবর্তন Commit করতে হবে।
+
+কোনো Operation ব্যর্থ হলে পুরো Reservation Attempt Rollback হওয়া উচিত। নইলে Booking-এর সঙ্গে কেবল কিছু Seat Allocate হওয়ার মতো অসামঞ্জস্য দেখা দিতে পারে।
+
+### ৮.২ Double Booking প্রতিরোধ
+
+দুই যাত্রী প্রায় একই সময়ে `A1` Reserve করার চেষ্টা করলে, Concurrency Control না থাকলে দুই Request-ই Update-এর আগে Seat-কে `AVAILABLE` দেখতে পারে।
+
+একটি পদ্ধতি হলো Transaction-এর মধ্যে `SELECT ... FOR UPDATE` দিয়ে সংশ্লিষ্ট Seat Row Lock করা।
+
+```sql
+BEGIN;
+
+SELECT id, status, booking_id
+FROM trip_seats
+WHERE trip_id = $1
+  AND seat_number = ANY($2)
+ORDER BY id
+FOR UPDATE;
+
+-- যাচাই করুন সব চাওয়া Seat আছে কি না এবং Available কি না।
+-- Booking ও booking_seats তৈরি করুন।
+-- সব নির্বাচিত Seat-কে HELD করুন এবং Booking Assign করুন।
+
+COMMIT;
+```
+
+এটি ধারণাগত উদাহরণ, সম্পূর্ণ Production Query নয়। Implementation-এ প্রতিটি চাওয়া Seat আছে কি না, সঠিক Trip-এর কি না এবং এখনও Allocate করা যায় কি না যাচাই করতে হবে।
+
+একই Row Lock করতে চাওয়া Transaction-গুলো নির্বাচিত Strategy অনুযায়ী অপেক্ষা করবে বা ব্যর্থ হবে। Lock পাওয়ার পরে বর্তমান State পুনরায় Validate করতে হবে। কোনো Seat Unavailable হলে আংশিক Reservation না করে Transaction Rollback করুন।
+
+### ৮.৩ ১০ মিনিটের Hold
+
+যাত্রী Payment সম্পন্ন করার সময় Seat সাময়িকভাবে Hold করা যেতে পারে।
+
+- `bookings.status`-এ Booking Status।
+- `bookings.expires_at`-এ Booking Deadline।
+- `trip_seats.booking_id`-এ বর্তমান Seat Owner।
+- `trip_seats.status`-এ বর্তমান Seat Status।
+- `trip_seats.hold_expires_at`-এ Seat Hold Deadline।
+
+Booking ও Seat Hold একই Transaction-এ তৈরি করতে হবে। Background Worker Expired Booking খুঁজতে পারে, কিন্তু Seat Release করার আগে Booking Status ও Seat Ownership পুনরায় যাচাই করতে হবে। Worker কখনো অন্য Booking-এর মালিকানাধীন Seat Release করতে পারবে না।
+
+### ৮.৪ দেরিতে আসা Payment Webhook
+
+ধরা যাক:
+
+1. Booking `A1` Hold করে।
+2. Payment Deadline শেষ হয়।
+3. Expiration Worker `A1` Release করে।
+4. অন্য যাত্রী `A1` Reserve করেন।
+5. পরে পুরোনো Payment-এর Success Webhook আসে।
+
+পুরোনো Booking-কে স্বয়ংক্রিয়ভাবে Confirm করা যাবে না। Payment Handler-কে বর্তমান Booking Status, প্রযোজ্য Expiry Policy এবং Booking এখনও প্রয়োজনীয় Seat-এর মালিক কি না যাচাই করতে হবে।
+
+পুরোনো Booking আর Confirm করার যোগ্য না হলে নির্ধারিত Compensation Policy অনুসরণ করতে হবে—যেমন Refund শুরু করা অথবা Payment-কে Reconciliation-এর জন্য চিহ্নিত করা। সিদ্ধান্তটি সংশ্লিষ্ট Transactional Workflow-তে নিরাপদভাবে নিতে হবে।
+
+### ৮.৫ শুধু Unique Constraint যথেষ্ট নয় কেন?
+
+`UNIQUE (trip_id, seat_number)` একই Trip-এ Duplicate Seat Definition ঠেকায়; কিন্তু একই বিদ্যমান Seat-এর জন্য দুই Booking-এর প্রতিযোগিতা ঠেকায় না।
+
+একইভাবে, `UNIQUE (booking_id, trip_seat_id)` একটি Booking-এর মধ্যে Duplicate Association ঠেকায়; কিন্তু দুই Active Booking একই Seat Claim করছে কি না, সেটি একা নিশ্চিত করে না।
+
+তাই দুটোই দরকার:
+
+- Data Structure রক্ষার জন্য Constraint।
+- বর্তমান Seat Ownership রক্ষার জন্য Transactional Allocation Logic।
+
+### ৮.৬ Idempotency
+
+Idempotency হলো একই Logical Request বারবার পাঠালেও Duplicate Business Effect না হওয়া।
+
+Network Timeout-এর কারণে Server Booking Commit করার পর Client আবার Request পাঠাতে পারে। Client Idempotency Key পাঠাবে এবং Server উপযুক্ত Unique Constraint দিয়ে Request শনাক্ত করবে।
+
+Payment Creation, Webhook Processing, Ticket Issuance এবং Refund Operation-এও একই নীতি প্রযোজ্য। Retry এলে অন্ধভাবে নতুন Record তৈরি না করে আগের Operation Return বা Reconcile করতে হবে।
+
+## ৯. ER Diagram
+
+নিচের Entity Relationship Diagram-এ প্রধান Entity, গুরুত্বপূর্ণ Attribute, Primary Key, Foreign Key এবং Relationship দেখানো হয়েছে। এটি Logical Schema-এর Documentation; বাস্তবে Nullability, Check Constraint, Composite Uniqueness এবং Transaction-Level Rule-ও Implement করতে হবে।
+
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : creates
+    TRAINS ||--o{ TRIPS : operates
+    STATIONS ||--o{ TRIPS : departure
+    STATIONS ||--o{ TRIPS : arrival
+    TRIPS ||--o{ TRIP_STOPS : contains
+    STATIONS ||--o{ TRIP_STOPS : visited_at
+    TRIPS ||--o{ TRIP_SEATS : contains
+    TRIPS ||--o{ BOOKINGS : receives
+    BOOKINGS ||--o{ BOOKING_SEATS : includes
+    TRIP_SEATS ||--o{ BOOKING_SEATS : history
+    BOOKINGS ||--o{ PAYMENTS : has
+    PAYMENTS ||--o{ PAYMENT_EVENTS : receives
+    BOOKINGS ||--o| TICKETS : issues
+    PAYMENTS ||--o{ REFUNDS : may_have
+
+    USERS {
+        uuid id PK
+        varchar name
+        varchar email UK
+        timestamptz created_at
+    }
+    TRAINS {
+        uuid id PK
+        varchar train_number UK
+        varchar train_name
+    }
+    STATIONS {
+        uuid id PK
+        varchar code UK
+        varchar name
+    }
+    TRIPS {
+        uuid id PK
+        uuid train_id FK
+        uuid departure_station_id FK
+        uuid arrival_station_id FK
+        timestamptz departure_time
+        timestamptz arrival_time
+        varchar status
+    }
+    TRIP_STOPS {
+        uuid trip_id PK, FK
+        integer stop_sequence PK
+        uuid station_id FK
+        timestamptz arrival_time
+        timestamptz departure_time
+    }
+    TRIP_SEATS {
+        uuid id PK
+        uuid trip_id FK
+        varchar seat_number
+        decimal fare
+        varchar status
+        uuid booking_id FK
+        timestamptz hold_expires_at
+    }
+    BOOKINGS {
+        uuid id PK
+        uuid user_id FK
+        uuid trip_id FK
+        varchar status
+        decimal total_amount
+        timestamptz expires_at
+        varchar idempotency_key
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    BOOKING_SEATS {
+        uuid booking_id PK, FK
+        uuid trip_seat_id PK, FK
+        decimal fare
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid booking_id FK
+        varchar gateway_transaction_id UK
+        varchar idempotency_key
+        decimal amount
+        char currency
+        varchar status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    PAYMENT_EVENTS {
+        uuid id PK
+        varchar gateway_event_id UK
+        uuid payment_id FK
+        varchar event_type
+        varchar processing_status
+        timestamptz received_at
+        timestamptz processed_at
+    }
+    TICKETS {
+        uuid id PK
+        uuid booking_id FK, UK
+        varchar ticket_number UK
+        varchar status
+        timestamptz issued_at
+    }
+    REFUNDS {
+        uuid id PK
+        uuid payment_id FK
+        varchar gateway_refund_id UK
+        decimal amount
+        varchar status
+        timestamptz created_at
+    }
+    OUTBOX_EVENTS {
+        uuid id PK
+        varchar event_type
+        uuid aggregate_id
+        jsonb payload
+        timestamptz created_at
+        timestamptz published_at
+    }
+```
+
+### ৯.১ Diagram বোঝা
+
+- একজন User একাধিক Booking তৈরি করতে পারেন।
+- একটি Train একাধিক Scheduled Trip চালাতে পারে।
+- প্রতিটি Trip Departure ও Arrival Station-কে Reference করে।
+- একটি Trip-এ একাধিক Stop এবং Trip-Specific Seat থাকে।
+- `booking_seats` দিয়ে একটি Booking-এ একাধিক Seat যুক্ত করা যায়।
+- একটি Booking-এ একাধিক Payment Attempt হতে পারে।
+- একটি Payment একাধিক Gateway Event পেতে পারে এবং একাধিক Refund Record থাকতে পারে।
+- বর্তমান ডিজাইনে একটি Booking-এর সর্বোচ্চ একটি Ticket থাকতে পারে।
+- Outbox Event নির্ভরযোগ্য Asynchronous কাজ বোঝায়; `aggregate_id` সবসময় Booking-এর Foreign Key নয়।
+
+**গুরুত্বপূর্ণ Schema Detail:** `trip_seats.booking_id` বর্তমান Seat Ownership বোঝায়, আর `booking_seats` Historical Association সংরক্ষণ করে। দুইটিকে সামঞ্জস্যপূর্ণভাবে Update করতে হবে। Seat Release করলে Historical Association Delete না করে বর্তমান Owner Clear করতে হবে।
+
+## ১০. গুরুত্বপূর্ণ Database Design Decision
+
+| Decision | কারণ |
+|---|---|
+| `trains` ও `trips` আলাদা রাখা | Train Identity ও Scheduled Journey-এর Lifecycle আলাদা |
+| `stations` ও `trip_stops` আলাদা রাখা | Station পুনর্ব্যবহার এবং Trip-ভিত্তিক Stop Order সংরক্ষণ |
+| `trip_seats` ব্যবহার | প্রতিটি Trip-এর Seat Availability আলাদাভাবে Track করা |
+| `booking_seats` ব্যবহার | Multi-Seat Booking ও গ্রহণ করা Fare সংরক্ষণ |
+| PostgreSQL Transaction ব্যবহার | Booking Creation ও Seat Allocation Atomic রাখা |
+| Allocation-এর সময় Seat Lock করা | Concurrent Request-এর Double Booking প্রতিরোধ |
+| Payment Attempt আলাদা রাখা | Retry ও Financial Outcome-এর ইতিহাস সংরক্ষণ |
+| Webhook Event আলাদা রাখা | Event Processing Track ও Duplicate Effect প্রতিরোধ |
+| Idempotency Key ব্যবহার | Retry থেকে Duplicate Business Operation প্রতিরোধ |
+| Transactional Outbox Pattern ব্যবহার | Transaction Commit-এর পরে নির্ভরযোগ্য Event Publication |
+| Booking ও Payment History রাখা | Audit, Reconciliation এবং Customer Support |
+| Query Pattern অনুযায়ী Index দেওয়া | অপ্রয়োজনীয় Index Overhead ছাড়া Performance উন্নত করা |
+
+## চূড়ান্ত নীতি
+
+একটি নির্ভরযোগ্য Train Ticket Booking System তৈরি করতে শুধু কয়েকটি সম্পর্কিত Table যথেষ্ট নয়। Schema-কে সঠিক Business Entity প্রকাশ করতে হবে; আর Constraint, Transaction, Concurrency Control, Idempotency এবং Asynchronous Processing একসঙ্গে Critical Invariant বজায় রাখবে।
+
+সবচেয়ে গুরুত্বপূর্ণ Invariant হলো: **একটি Trip-এর Seat একই সময়ে কখনোই দুইটি Active Booking-এ Allocate করা যাবে না।** একাধিক Request, Payment Callback এবং Expiration Worker একই সময়ে চললেও Database Schema ও Booking Workflow-কে একসঙ্গে এই নিয়ম নিশ্চিত করতে হবে।
