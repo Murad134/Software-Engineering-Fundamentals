@@ -765,108 +765,217 @@ The core database design workflow:
 
 # ৩. Stage 0 — Unnormalized Form (UNF)
 
-## ৩.১ প্রাথমিক Table
 
-ধরা যাক, শুরুতে আমরা সব Booking Information একটি Table-এ রাখছি।
+### 1NF (First Normal Form)
+- প্রতিটি cell-এ একটাই value রাখতে হবে।
+- একই cell-এ একাধিক value রাখা যাবে না।
+- প্রতিটি row আলাদা হতে হবে।
+### 2NF (Second Normal Form)
+- আগে 1NF হতে হবে।
+- কোনো column যেন Primary Key এর শুধু একটা অংশের ওপর depend না করে।
+- সব column পুরো Primary Key-এর ওপর depend করতে হবে।
+### 3NF (Third Normal Form)
+- আগে 2NF হতে হবে।
+- একটি সাধারণ column অন্য সাধারণ column-এর ওপর depend করতে পারবে না।
+- Non-key column সরাসরি Primary Key-এর ওপর depend করবে।
+## 1. First Normal Form (1NF) কী?
 
-### Table: `Booking_UNF`
+1NF হলো Database Normalization-এর প্রথম ধাপ। এখানে প্রতিটি Cell-এ শুধুমাত্র একটি Value রাখতে হয় এবং একই Cell-এ একাধিক Value রাখা যায় না।
 
-| BookingID | Passenger | TrainInfo | Seats |
-|---|---|---|---|
-| B101 | Rahim, 01710000001 | 725, Sundarban Express, Dhaka-Jashore | A1, A2 |
-| B102 | Karim, 01710000002 | 725, Sundarban Express, Dhaka-Jashore | A3 |
+এর মূল নিয়ম:
 
-## ৩.২ সমস্যাগুলো
+1. প্রতিটি Cell-এ একটি Value রাখতে হবে।
+2. একই Column-এ একাধিক Value রাখা যাবে না।
+3. প্রতিটি Row আলাদাভাবে Identify করা যেতে হবে।
+4. Repeating Groups রাখা যাবে না।
 
-- একটি Field-এর মধ্যে একাধিক Value রয়েছে।
-- Passenger ও Train-এর তথ্য একসাথে রাখা হয়েছে।
-- Seat অনুযায়ী Query ও Update করা কঠিন।
-- একই তথ্য বারবার রাখায় Inconsistency-এর ঝুঁকি রয়েছে।
-- Database Constraint সঠিকভাবে প্রয়োগ করা কঠিন।
+**Example: E-commerce Marketplace**
 
-## ৩.৩ শেখার কাজ
+ধরো, একজন Customer একসাথে একাধিক Product Order করেছে।
 
-প্রাথমিক Table-এর মধ্যে থাকা Entity ও Attribute শনাক্ত করো।
+##### Before 1NF
 
-সম্ভাব্য Entity:
+**orders Table**
 
-- Passenger
-- Train
-- Booking
-- Ticket / Seat Allocation
+| order_id | customer_name | products |
+|---|---|---|
+| 101 | Murad | Laptop, Mouse |
+| 102 | Rahim | Keyboard, Monitor |
 
-**মূল ধারণা:** UNF আমাদের Conceptual Starting Point; এটি কোনো বাধ্যতামূলক Standard Schema নয়।
+এখানে `products` Column-এ একাধিক Product রাখা হয়েছে।
+
+এটি 1NF-এর নিয়ম Follow করছে না।
+
+##### After 1NF
+
+প্রতিটি Product-এর জন্য আলাদা Row তৈরি করব।
+
+**order_items Table**
+
+| order_id | customer_name | product_name |
+|---|---|---|
+| 101 | Murad | Laptop |
+| 101 | Murad | Mouse |
+| 102 | Rahim | Keyboard |
+| 102 | Rahim | Monitor |
+
+এখন প্রতিটি Cell-এ একটি করে Value রয়েছে।
+
+**Learning Point:** 1NF-এর মাধ্যমে একটি Cell-এ একাধিক Value রাখার সমস্যা দূর করা যায়।
 
 ---
 
-# ৪. Stage 1 — First Normal Form (1NF)
+## 2. Second Normal Form (2NF) কী?
 
-## ৪.১ সংজ্ঞা
+2NF হলো Normalization-এর দ্বিতীয় ধাপ। এখানে প্রথমে 1NF-এর সব নিয়ম Follow করতে হবে। এরপর Partial Dependency দূর করতে হবে।
 
-একটি Relation 1NF-এ থাকতে হলে:
+এর মূল নিয়ম:
 
-- প্রতিটি Attribute তার নির্ধারিত Domain অনুযায়ী একটি Value ধারণ করবে।
-- Repeating Groups দূর করতে হবে।
-- প্রতিটি Row-কে Uniqueভাবে শনাক্ত করা যাবে।
+1. Table অবশ্যই 1NF হতে হবে।
+2. কোনো Column যেন Composite Primary Key-এর শুধু একটি অংশের ওপর Depend না করে।
+3. প্রতিটি Non-key Column সম্পূর্ণ Primary Key-এর ওপর Depend করতে হবে।
 
-Atomic Value কী হবে, তা Data Model-এর উপর নির্ভর করে।
+**Partial Dependency কী?**
 
-## ৪.২ Transformation: UNF → 1NF
+যখন কোনো Column Composite Primary Key-এর সম্পূর্ণ অংশের পরিবর্তে শুধু একটি অংশের ওপর Depend করে, তখন তাকে Partial Dependency বলে।
 
-প্রতিটি Booking-এর প্রতিটি Seat-এর জন্য আলাদা Row তৈরি করব।
+**Example: E-commerce Marketplace**
 
-### Table: `BookingDetails`
+ধরো, একজন Customer একাধিক Product Order করতে পারে।
 
-| BookingID | PassengerName | Phone | TrainNo | TrainName | Origin | Destination | TravelDate | SeatNo | Fare |
-|---|---|---|---|---|---|---|---|---|---:|
-| B101 | Rahim | 01710000001 | 725 | Sundarban Express | Dhaka | Jashore | 2026-10-25 | A1 | 500 |
-| B101 | Rahim | 01710000001 | 725 | Sundarban Express | Dhaka | Jashore | 2026-10-25 | A2 | 500 |
-| B102 | Karim | 01710000002 | 725 | Sundarban Express | Dhaka | Jashore | 2026-10-25 | A3 | 500 |
+##### Before 2NF
 
-### Assumptions
+**order_items Table**
 
-- একটি Booking-এ একজন Passenger থাকবে।
-- একটি Booking একটি Train ও Travel Date-এর জন্য হবে।
-- একই Booking-এ একই Seat একাধিকবার থাকবে না।
-- Fare হলো ঐ Seat-এর Charged Fare।
+Composite Primary Key: `(order_id, product_id)`
 
-## ৪.৩ Primary Key
+| order_id (PK) | product_id (PK) | customer_name | product_name | quantity |
+|---|---|---|---|---|
+| 101 | P01 | Murad | Laptop | 1 |
+| 101 | P02 | Murad | Mouse | 2 |
+| 102 | P01 | Rahim | Laptop | 1 |
 
-আমাদের Learning Model-এ:
+এখানে:
 
-`PRIMARY KEY (BookingID, SeatNo)`
+- `customer_name` শুধু `order_id`-এর ওপর Depend করছে।
+- `product_name` শুধু `product_id`-এর ওপর Depend করছে।
+- কিন্তু Primary Key হলো `(order_id, product_id)`।
 
-এটি একটি Composite Candidate Key, যদি অন্য কোনো Candidate Key না থাকে।
+অর্থাৎ, এখানে Partial Dependency রয়েছে।
 
-উদাহরণ:
+##### After 2NF
 
-- `(B101, A1)`
-- `(B101, A2)`
-- `(B102, A3)`
+এখন Data-কে আলাদা Table-এ ভাগ করব।
 
-প্রতিটি Pair একটি Row-কে Uniqueভাবে শনাক্ত করে।
+**orders Table**
 
-## ৪.৪ তুলনা: UNF বনাম 1NF
+| order_id (PK) | customer_name |
+|---|---|
+| 101 | Murad |
+| 102 | Rahim |
 
-| বিষয় | UNF | 1NF |
+**products Table**
+
+| product_id (PK) | product_name |
+|---|---|
+| P01 | Laptop |
+| P02 | Mouse |
+
+**order_items Table**
+
+| order_id (PK, FK) | product_id (PK, FK) | quantity |
 |---|---|---|
-| Seat Value | একটি Field-এ একাধিক | প্রতি Row-তে একটি |
-| Attribute | Grouped Information | আলাদা Attribute |
-| Row শনাক্তকরণ | অস্পষ্ট | Composite Key |
-| Seat Query | কঠিন | সহজ |
+| 101 | P01 | 1 |
+| 101 | P02 | 2 |
+| 102 | P01 | 1 |
 
-## ৪.৫ 1NF-এর সীমাবদ্ধতা
+এখন Customer-এর তথ্য `orders` Table-এ এবং Product-এর তথ্য `products` Table-এ রাখা হয়েছে।
 
-1NF Passenger বা Train-এর Repeated Information দূর করে না।
+`order_items` Table-এ শুধু Order ও Product-এর সম্পর্ক এবং Quantity রাখা হয়েছে।
 
-যেমন, একই Booking-এর প্রতিটি Seat-এর জন্য Passenger-এর তথ্য পুনরাবৃত্তি হচ্ছে।
+**Learning Point:** 2NF-এর মাধ্যমে Partial Dependency দূর করা যায় এবং অপ্রয়োজনীয় Data Repeat হওয়া কমানো যায়।
 
-### Checkpoint
+---
 
-১. BookingID একা Primary Key নয় কেন?  
-২. Composite Key প্রয়োজন কেন?  
-৩. 1NF-এর পরেও কী ধরনের Redundancy থাকে?
+## 3. Third Normal Form (3NF) কী?
 
+3NF হলো Normalization-এর তৃতীয় ধাপ। এখানে প্রথমে 2NF-এর সব নিয়ম Follow করতে হবে। এরপর Transitive Dependency দূর করতে হবে।
+
+এর মূল নিয়ম:
+
+1. Table অবশ্যই 2NF হতে হবে।
+2. কোনো Non-key Column অন্য Non-key Column-এর ওপর Depend করতে পারবে না।
+3. Non-key Column সরাসরি Primary Key-এর ওপর Depend করতে হবে।
+
+**Transitive Dependency কী?**
+
+যখন একটি Non-key Column অন্য একটি Non-key Column-এর ওপর Depend করে, তখন তাকে Transitive Dependency বলে।
+
+**Example: E-commerce Marketplace**
+
+ধরো, আমাদের Customer-এর Information সংরক্ষণ করতে হবে।
+
+##### Before 3NF
+
+**customers Table**
+
+| customer_id (PK) | customer_name | city_id | city_name |
+|---|---|---|---|
+| C01 | Murad | CT01 | Dhaka |
+| C02 | Rahim | CT02 | Khulna |
+| C03 | Karim | CT01 | Dhaka |
+
+এখানে:
+
+- `customer_id` → `city_id`
+- `city_id` → `city_name`
+
+অর্থাৎ, `city_name` সরাসরি `customer_id`-এর ওপর Depend করছে না। এটি `city_id`-এর ওপর Depend করছে।
+
+তাই এখানে Transitive Dependency রয়েছে।
+
+##### After 3NF
+
+এখন Customer এবং City-এর তথ্য আলাদা Table-এ রাখব।
+
+**customers Table**
+
+| customer_id (PK) | customer_name | city_id (FK) |
+|---|---|---|
+| C01 | Murad | CT01 |
+| C02 | Rahim | CT02 |
+| C03 | Karim | CT01 |
+
+**cities Table**
+
+| city_id (PK) | city_name |
+|---|---|
+| CT01 | Dhaka |
+| CT02 | Khulna |
+
+এখন City-এর তথ্য এক জায়গায় Store হচ্ছে।
+
+যদি Dhaka-এর নাম Update করতে হয়, তাহলে শুধু `cities` Table Update করলেই হবে।
+
+**Learning Point:** 3NF-এর মাধ্যমে Transitive Dependency দূর করা যায় এবং Data Update করা সহজ হয়।
+
+---
+
+## Quick Revision: 1NF vs 2NF vs 3NF
+
+| Normal Form | কী করতে হবে? |
+|---|---|
+| 1NF | প্রতিটি Cell-এ একটি Value রাখতে হবে। |
+| 2NF | Partial Dependency Remove করতে হবে। |
+| 3NF | Transitive Dependency Remove করতে হবে। |
+
+**সহজে মনে রাখার উপায়:**
+
+- 1NF = One Cell, One Value
+- 2NF = Depend on the Whole Key
+- 3NF = Depend on Nothing But the Key
+
+**Overall Learning Point:** Normalization-এর মাধ্যমে Database-এর Duplicate Data কমানো যায়, Update সহজ হয় এবং Data Consistency বজায় রাখা যায়।
 ---
 
 # ৫. Stage 2 — Functional Dependencies (FD)

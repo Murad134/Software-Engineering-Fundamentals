@@ -418,6 +418,9 @@ animal1.MakeSound();
 animal2.MakeSound();
 ```
 
+
+
+
 **Output:**
 
 ```text
@@ -425,6 +428,18 @@ Dog barks
 Cat meows
 ```
 
+“Public override void speak”
+
+বাংলায় উচ্চারণ:
+- public → পাবলিক
+- override → ওভাররাইড
+- void → ভয়েড
+- Speak → স্পিক
+এর অর্থ কী?
+- public: Method-টি যেকোনো accessible class থেকে call করা যাবে।
+- override: Parent class-এর virtual বা abstract method-কে Child class-এ নতুনভাবে implement করা হচ্ছে।
+- void: Method কোনো value return করবে না।
+- Speak(): Method-এর নাম Speak।
 ### এখানে কী হচ্ছে?
 
 - `Animal` হলো Parent Class।
