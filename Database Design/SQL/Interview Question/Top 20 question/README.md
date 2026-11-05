@@ -228,6 +228,99 @@ FROM sales;
 
 ## Question 7: Join Tables
 
+
+## SQL JOIN Types
+
+SQL JOIN is used to combine rows from two or more tables based on a related column between them.
+
+For example, we have two tables: `employees` and `departments`. We can use JOIN to retrieve employee information along with their department names.
+
+### Types of SQL JOIN
+
+SQL has four commonly used types of JOIN:
+
+#### 1. INNER JOIN
+
+Returns only the matching records from both tables.
+
+**Example:**
+
+```sql
+SELECT e.name, d.department_name
+FROM employees AS e
+INNER JOIN departments AS d
+    ON e.department_id = d.id;
+```
+
+**Key Points:**
+- Returns only matching records.
+- Non-matching records from both tables are excluded.
+- `JOIN` and `INNER JOIN` mean the same thing.
+
+#### 2. LEFT JOIN (LEFT OUTER JOIN)
+
+Returns all records from the left table and matching records from the right table.
+
+If there is no matching record in the right table, it returns `NULL` for the right table's columns.
+
+**Example:**
+
+```sql
+SELECT e.name, d.department_name
+FROM employees AS e
+LEFT JOIN departments AS d
+    ON e.department_id = d.id;
+```
+
+**Key Points:**
+- Returns all records from the left table.
+- Returns matching records from the right table.
+- Returns `NULL` when no matching record exists.
+
+#### 3. RIGHT JOIN (RIGHT OUTER JOIN)
+
+Returns all records from the right table and matching records from the left table.
+
+If there is no matching record in the left table, it returns `NULL` for the left table's columns.
+
+**Example:**
+
+```sql
+SELECT e.name, d.department_name
+FROM employees AS e
+RIGHT JOIN departments AS d
+    ON e.department_id = d.id;
+```
+
+**Key Points:**
+- Returns all records from the right table.
+- Returns matching records from the left table.
+- Returns `NULL` when no matching record exists.
+
+#### 4. FULL OUTER JOIN
+
+Returns all records from both tables.
+
+- Matching records are combined.
+- Non-matching records from either table are also included.
+- Missing values are represented by `NULL`.
+
+**Example:**
+
+```sql
+SELECT e.name, d.department_name
+FROM employees AS e
+FULL OUTER JOIN departments AS d
+    ON e.department_id = d.id;
+```
+
+**Key Points:**
+- Returns all records from both tables.
+- Combines matching records.
+- Includes non-matching records from both tables.
+- Returns `NULL` for missing matching values.
+
+
 **Problem:** Retrieve customer names and their associated order IDs from the `customers` and `orders` tables.
 
 **Approach 1: Using `INNER JOIN`**

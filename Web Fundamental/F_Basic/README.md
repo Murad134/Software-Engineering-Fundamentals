@@ -200,6 +200,8 @@ HTTP status codes indicate the result of a request.
 - **404:** Not Found
 - **500:** Internal Server Error
 
+shortCut -> (OCBUFNI) - 0,1,0,1,3,4,0 
+
 **বাংলা:**
 
 Status code request-এর result বোঝায়। যেমন 200 success, 201 created, 401 authentication problem, 403 permission problem এবং 404 resource not found।
