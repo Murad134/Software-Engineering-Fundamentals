@@ -269,10 +269,10 @@ SQL JOIN combines rows from two or more tables based on a related column.
 Returns only the matching records from both tables.
 
 ```sql
-SELECT e.name, d.department_name
-FROM employees AS e
-INNER JOIN departments AS d
-    ON e.department_id = d.id;
+SELECT c.customer_name, o.order_id
+FROM customers AS c
+INNER JOIN orders AS o
+    ON c.customer_id = o.customer_id;
 ```
 
 **Key Points:**
@@ -286,10 +286,10 @@ INNER JOIN departments AS d
 Returns all records from the left table and matching records from the right table.
 
 ```sql
-SELECT e.name, d.department_name
-FROM employees AS e
-LEFT JOIN departments AS d
-    ON e.department_id = d.id;
+SELECT c.customer_name, o.order_id
+FROM customers AS c
+LEFT JOIN orders AS o
+    ON c.customer_id = o.customer_id;
 ```
 
 **Key Points:**
@@ -303,10 +303,10 @@ LEFT JOIN departments AS d
 Returns all records from the right table and matching records from the left table.
 
 ```sql
-SELECT e.name, d.department_name
-FROM employees AS e
-RIGHT JOIN departments AS d
-    ON e.department_id = d.id;
+SELECT c.customer_name, o.order_id
+FROM customers AS c
+RIGHT JOIN orders AS o
+    ON c.customer_id = o.customer_id;
 ```
 
 **Key Points:**
@@ -320,10 +320,10 @@ RIGHT JOIN departments AS d
 Returns all records from both tables.
 
 ```sql
-SELECT e.name, d.department_name
-FROM employees AS e
-FULL OUTER JOIN departments AS d
-    ON e.department_id = d.id;
+SELECT c.customer_name, o.order_id
+FROM customers AS c
+FULL OUTER JOIN orders AS o
+    ON c.customer_id = o.customer_id;
 ```
 
 **Key Points:**
@@ -893,7 +893,7 @@ SELECT
     price,
     AVG(price) OVER (
         ORDER BY date
-        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+        RANGE BETWEEN INTERVAL '2 days' PRECEDING AND CURRENT ROW
     ) AS moving_average
 FROM stock_prices;
 ```
@@ -916,10 +916,9 @@ ORDER BY s1.date;
 **Learning Points:**
 
 - A moving average smooths fluctuations in time-series data.
-- `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` uses the current row and two previous rows.
-- The correlated subquery uses a three-calendar-day date range.
-- These approaches are not identical if dates are missing or multiple records exist per date.
-- If the requirement is exactly three trading records, the window-function approach is generally more appropriate.
+- `RANGE BETWEEN INTERVAL '2 days' PRECEDING AND CURRENT ROW` includes prices from the current date and the previous two calendar days.
+- The correlated subquery uses the same three-calendar-day date range.
+- If the requirement is exactly three trading records rather than three calendar days, use `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` instead.
 
 ---
 
