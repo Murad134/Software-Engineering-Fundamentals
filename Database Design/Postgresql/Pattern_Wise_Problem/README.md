@@ -5,24 +5,37 @@ The most useful skill is not memorizing SQL queries. It is recognizing the patte
 **Database:** PostgreSQL
 ## Table of Contents
 
-1. [Pattern 1: Filtering Data](#pattern-1-filtering-data)
-2. [Pattern 2: Finding Unique Values](#pattern-2-finding-unique-values)
-3. [Pattern 3: Counting Records](#pattern-3-counting-records)
+1. [Pattern 1: Filtering](#pattern-1-filtering)
+2. [Pattern 2: Unique Values](#pattern-2-unique-values)
+3. [Pattern 3: Counting](#pattern-3-counting)
 4. [Pattern 4: Group-Level Calculation](#pattern-4-group-level-calculation)
 5. [Pattern 5: Filtering Groups](#pattern-5-filtering-groups)
-6. [Pattern 6: INNER JOIN](#pattern-6-inner-join)
-7. [Pattern 7: LEFT JOIN](#pattern-7-left-join)
-8. [Pattern 8: Finding Highest and Lowest Values](#pattern-8-finding-highest-and-lowest-values)
+6. [Pattern 6: Combining Tables](#pattern-6-combining-tables)
+7. [Pattern 7: Keep All Records from One Table](#pattern-7-keep-all-records-from-one-table)
+8. [Pattern 8: Highest / Lowest](#pattern-8-highest--lowest)
 9. [Pattern 9: Top N Records](#pattern-9-top-n-records)
-10. [Pattern 10: Finding the Nth Highest Value](#pattern-10-finding-the-nth-highest-value)
+10. [Pattern 10: Nth Highest Value](#pattern-10-nth-highest-value)
 11. [Pattern 11: Finding Duplicate Values](#pattern-11-finding-duplicate-values)
-12. [Pattern 12: Finding Missing Related Records](#pattern-12-finding-missing-related-records)
-13. [Pattern 13: Odd and Even Records](#pattern-13-odd-and-even-records)
+12. [Pattern 12: Missing Related Records](#pattern-12-missing-related-records)
+13. [Pattern 13: Odd / Even](#pattern-13-odd--even)
 14. [Pattern 14: String Manipulation](#pattern-14-string-manipulation)
 15. [Pattern 15: Updating Records](#pattern-15-updating-records)
+16. [Pattern 16: Primary Key](#pattern-16-primary-key)
+17. [Pattern 17: Foreign Key](#pattern-17-foreign-key)
+18. [Pattern 18: NOT NULL Constraint](#pattern-18-not-null-constraint)
+19. [Pattern 19: UNIQUE Constraint](#pattern-19-unique-constraint)
+20. [Pattern 20: CHECK Constraint](#pattern-20-check-constraint)
+21. [Pattern 21: DEFAULT Constraint](#pattern-21-default-constraint)
+22. [Pattern 22: CASE WHEN](#pattern-22-case-when)
+23. [Pattern 23: Subqueries](#pattern-23-subqueries)
+24. [Pattern 24: Window Functions](#pattern-24-window-functions)
+25. [Pattern 25: Date and Time Functions](#pattern-25-date-and-time-functions)
+26. [Pattern 26: UNION and UNION ALL](#pattern-26-union-and-union-all)
+27. [Pattern 27: Self Join](#pattern-27-self-join)
 
-16. [Quick Revision](#quick-revision)
-17. [Interview Tips](#interview-tips)
+28. [Quick Revision](#quick-revision)
+29. [Additional Database Fundamentals](#additional-database-fundamentals)
+30. [Interview Tips](#interview-tips)
 
 
 ---
@@ -840,6 +853,490 @@ WHERE STUDENT_REF_ID IN (
 
 ---
 
+## Pattern 16 — Primary Key
+
+**Think:**
+```text
+PRIMARY KEY
+```
+
+**Concept:** A Primary Key uniquely identifies each record in a table. It cannot contain NULL or duplicate values.
+
+### Question 1: Create a Student table with STUDENT_ID as the Primary Key.
+
+**Answer:**
+```sql
+CREATE TABLE Student (
+    STUDENT_ID INT PRIMARY KEY,
+    FIRST_NAME VARCHAR(50),
+    GPA DECIMAL(3,2)
+);
+```
+
+### Question 2: Add a Primary Key to an existing table.
+
+**Answer:**
+```sql
+ALTER TABLE Student
+ADD CONSTRAINT pk_student
+PRIMARY KEY (STUDENT_ID);
+```
+
+### Question 3: Create a table with a Composite Primary Key.
+
+**Answer:**
+```sql
+CREATE TABLE Student_Course (
+    STUDENT_ID INT,
+    COURSE_ID INT,
+    ENROLLMENT_DATE DATE,
+    PRIMARY KEY (STUDENT_ID, COURSE_ID)
+);
+```
+
+**Important Points:**
+
+- Uniquely identifies each record.
+- Cannot contain NULL or duplicate values.
+- A table can have only one Primary Key constraint.
+- A Primary Key can consist of multiple columns.
+
+---
+
+## Pattern 17 — Foreign Key
+
+**Think:**
+```text
+FOREIGN KEY
++
+REFERENCES
+```
+
+**Concept:** A Foreign Key establishes a relationship between two tables and maintains referential integrity.
+
+### Question 1: Create a Scholarship table with a Foreign Key referencing Student.
+
+**Answer:**
+```sql
+CREATE TABLE Scholarship (
+    SCHOLARSHIP_ID INT PRIMARY KEY,
+    STUDENT_REF_ID INT,
+    SCHOLARSHIP_AMOUNT DECIMAL(10,2),
+    FOREIGN KEY (STUDENT_REF_ID)
+        REFERENCES Student(STUDENT_ID)
+);
+```
+
+### Question 2: Add a Foreign Key to an existing table.
+
+**Answer:**
+```sql
+ALTER TABLE Scholarship
+ADD CONSTRAINT fk_student
+FOREIGN KEY (STUDENT_REF_ID)
+REFERENCES Student(STUDENT_ID);
+```
+
+### Question 3: Create a Foreign Key with ON DELETE CASCADE.
+
+**Answer:**
+```sql
+CREATE TABLE Scholarship (
+    SCHOLARSHIP_ID INT PRIMARY KEY,
+    STUDENT_REF_ID INT,
+    FOREIGN KEY (STUDENT_REF_ID)
+        REFERENCES Student(STUDENT_ID)
+        ON DELETE CASCADE
+);
+```
+
+**Important Points:**
+
+- Establishes relationships between tables.
+- References a Primary Key or eligible UNIQUE key.
+- Maintains referential integrity.
+- A table can have multiple Foreign Keys.
+- Foreign Key values can contain NULL unless restricted.
+- `ON DELETE CASCADE` deletes related child records when the parent is deleted.
+
+---
+
+## Pattern 18 — NOT NULL Constraint
+
+**Think:**
+```text
+NOT NULL
+```
+
+**Concept:** Ensures that a column cannot contain NULL values.
+
+### Question: Create a Student table where FIRST_NAME and EMAIL cannot be NULL.
+
+**Answer:**
+```sql
+CREATE TABLE Student (
+    STUDENT_ID INT PRIMARY KEY,
+    FIRST_NAME VARCHAR(50) NOT NULL,
+    EMAIL VARCHAR(100) NOT NULL
+);
+```
+
+**Important Point:** Every inserted record must provide values for NOT NULL columns.
+
+---
+
+## Pattern 19 — UNIQUE Constraint
+
+**Think:**
+```text
+UNIQUE
+```
+
+**Concept:** Ensures that all non-NULL values in a column or group of columns are unique.
+
+### Question 1: Ensure that every student has a unique email address.
+
+**Answer:**
+```sql
+CREATE TABLE Student (
+    STUDENT_ID INT PRIMARY KEY,
+    EMAIL VARCHAR(100) UNIQUE
+);
+```
+
+### Question 2: Add a UNIQUE constraint to an existing column.
+
+**Answer:**
+```sql
+ALTER TABLE Student
+ADD CONSTRAINT unique_email
+UNIQUE (EMAIL);
+```
+
+**Important Points:**
+
+- Prevents duplicate values.
+- A table can have multiple UNIQUE constraints.
+- PostgreSQL allows multiple NULL values in a UNIQUE column by default.
+- A UNIQUE constraint can contain multiple columns.
+
+---
+
+## Pattern 20 — CHECK Constraint
+
+**Think:**
+```text
+CHECK
+```
+
+**Concept:** Ensures that inserted or updated values satisfy a specified condition.
+
+### Question 1: Ensure that student GPA is between 0 and 10.
+
+**Answer:**
+```sql
+CREATE TABLE Student (
+    STUDENT_ID INT PRIMARY KEY,
+    GPA DECIMAL(3,2)
+        CHECK (GPA >= 0 AND GPA <= 10)
+);
+```
+
+### Question 2: Ensure employee salary is greater than zero.
+
+**Answer:**
+```sql
+ALTER TABLE Employee
+ADD CONSTRAINT check_salary
+CHECK (SALARY > 0);
+```
+
+---
+
+## Pattern 21 — DEFAULT Constraint
+
+**Think:**
+```text
+DEFAULT
+```
+
+**Concept:** Provides a default value when an INSERT statement does not specify a value for a column.
+
+### Question: Set the default department to 'General' when no department is provided.
+
+**Answer:**
+```sql
+CREATE TABLE Employee (
+    EMPLOYEE_ID INT PRIMARY KEY,
+    EMPLOYEE_NAME VARCHAR(100),
+    DEPARTMENT VARCHAR(50) DEFAULT 'General'
+);
+```
+
+---
+
+## Pattern 22 — CASE WHEN
+
+**Think:**
+```text
+CASE
+WHEN
+THEN
+ELSE
+END
+```
+
+**Concept:** Performs conditional operations and returns different values based on specified conditions.
+
+### Question 1: Categorize students based on their GPA.
+
+**Answer:**
+```sql
+SELECT
+    FIRST_NAME,
+    GPA,
+    CASE
+        WHEN GPA >= 9.0 THEN 'Excellent'
+        WHEN GPA >= 8.0 THEN 'Very Good'
+        WHEN GPA >= 7.0 THEN 'Good'
+        ELSE 'Needs Improvement'
+    END AS grade_category
+FROM Student;
+```
+
+### Question 2: Categorize employees based on their salary.
+
+**Answer:**
+```sql
+SELECT
+    EMPLOYEE_NAME,
+    SALARY,
+    CASE
+        WHEN SALARY >= 50000 THEN 'High Salary'
+        ELSE 'Low Salary'
+    END AS salary_category
+FROM Employee;
+```
+
+---
+
+## Pattern 23 — Subqueries
+
+**Think:**
+```text
+SELECT
+WHERE
+(
+    SELECT ...
+)
+```
+
+**Concept:** A Subquery is a query written inside another SQL query.
+
+### Question 1: Find students whose GPA is greater than the average GPA.
+
+**Answer:**
+```sql
+SELECT *
+FROM Student
+WHERE GPA > (
+    SELECT AVG(GPA)
+    FROM Student
+);
+```
+
+### Question 2: Find employees earning more than the average salary.
+
+**Answer:**
+```sql
+SELECT *
+FROM Employee
+WHERE SALARY > (
+    SELECT AVG(SALARY)
+    FROM Employee
+);
+```
+
+### Question 3: Find students who belong to the same major as student 101.
+
+**Answer:**
+```sql
+SELECT *
+FROM Student
+WHERE MAJOR = (
+    SELECT MAJOR
+    FROM Student
+    WHERE STUDENT_ID = 101
+)
+AND STUDENT_ID <> 101;
+```
+
+---
+
+## Pattern 24 — Window Functions
+
+**Think:**
+```text
+OVER()
+PARTITION BY
+ORDER BY
+```
+
+**Concept:** Window Functions perform calculations across related rows without combining them into a single result row.
+
+### Question 1: Rank students based on GPA.
+
+**Answer:**
+```sql
+SELECT
+    STUDENT_ID,
+    FIRST_NAME,
+    GPA,
+    RANK() OVER (ORDER BY GPA DESC) AS student_rank
+FROM Student;
+```
+
+### Question 2: Find the highest-paid employee in each department.
+
+**Answer:**
+```sql
+SELECT *
+FROM (
+    SELECT
+        EMPLOYEE_ID,
+        EMPLOYEE_NAME,
+        DEPARTMENT,
+        SALARY,
+        ROW_NUMBER() OVER (
+            PARTITION BY DEPARTMENT
+            ORDER BY SALARY DESC
+        ) AS rn
+    FROM Employee
+) AS ranked
+WHERE rn = 1;
+```
+
+### Question 3: Calculate the average GPA for each major without grouping result rows.
+
+**Answer:**
+```sql
+SELECT
+    STUDENT_ID,
+    FIRST_NAME,
+    MAJOR,
+    GPA,
+    AVG(GPA) OVER (PARTITION BY MAJOR) AS major_average_gpa
+FROM Student;
+```
+
+---
+
+## Pattern 25 — Date and Time Functions
+
+**Think:**
+```text
+CURRENT_DATE
+EXTRACT()
+AGE()
+DATE_TRUNC()
+```
+
+### Question 1: Find employees who joined after January 1, 2025.
+
+**Answer:**
+```sql
+SELECT *
+FROM Employee
+WHERE JOINING_DATE > DATE '2025-01-01';
+```
+
+### Question 2: Retrieve employees who joined in 2025.
+
+**Answer:**
+```sql
+SELECT *
+FROM Employee
+WHERE EXTRACT(YEAR FROM JOINING_DATE) = 2025;
+```
+
+### Question 3: Calculate employee experience.
+
+**Answer:**
+```sql
+SELECT
+    EMPLOYEE_NAME,
+    AGE(CURRENT_DATE, JOINING_DATE) AS experience
+FROM Employee;
+```
+
+---
+
+## Pattern 26 — UNION and UNION ALL
+
+**Think:**
+```text
+UNION
+UNION ALL
+```
+
+**Concept:** Combines the results of multiple SELECT statements.
+
+### Question 1: Retrieve a combined list of student and employee names without duplicates.
+
+**Answer:**
+```sql
+SELECT FIRST_NAME AS NAME
+FROM Student
+UNION
+SELECT EMPLOYEE_NAME AS NAME
+FROM Employee;
+```
+
+### Question 2: Combine student and employee names while keeping duplicates.
+
+**Answer:**
+```sql
+SELECT FIRST_NAME AS NAME
+FROM Student
+UNION ALL
+SELECT EMPLOYEE_NAME AS NAME
+FROM Employee;
+```
+
+**Important Points:**
+
+- `UNION` removes duplicate rows.
+- `UNION ALL` keeps duplicate rows.
+- Both queries must return the same number of columns.
+- Corresponding columns must have compatible data types.
+
+---
+
+## Pattern 27 — Self Join
+
+**Think:**
+```text
+JOIN
++
+SAME TABLE
+```
+
+**Concept:** A Self Join joins a table with itself to compare or retrieve related records within the same table.
+
+### Question: Find employees along with their manager names.
+
+**Answer:**
+```sql
+SELECT
+    e.EMPLOYEE_NAME AS employee_name,
+    m.EMPLOYEE_NAME AS manager_name
+FROM Employee AS e
+LEFT JOIN Employee AS m
+    ON e.MANAGER_ID = m.EMPLOYEE_ID;
+```
+
+---
+
 ## Quick Revision — Pattern Recognition
 
 | Interview Question Keywords | SQL Pattern |
@@ -859,6 +1356,35 @@ WHERE STUDENT_REF_ID IN (
 | Odd, even | Modulo (%) |
 | Uppercase, lowercase, substring | String Functions |
 | Modify existing records | UPDATE + SET + WHERE |
+| Unique identification | PRIMARY KEY |
+| Establish table relationships | FOREIGN KEY |
+| Prevent NULL values | NOT NULL |
+| Prevent duplicate values | UNIQUE |
+| Validate column values | CHECK |
+| Set automatic default values | DEFAULT |
+| Conditional output | CASE WHEN |
+| Nested queries | SUBQUERIES |
+| Ranking and analytical calculations | WINDOW FUNCTIONS |
+| Date calculations | DATE FUNCTIONS |
+| Combine query results | UNION / UNION ALL |
+| Compare records in the same table | SELF JOIN |
+
+---
+
+## Additional Database Fundamentals
+
+The following topics are important for understanding database design and writing efficient SQL queries.
+
+| Topic | Important Concepts |
+|---|---|
+| Primary Key | Simple, Composite, Candidate Key |
+| Foreign Key | Referential Integrity, `ON DELETE CASCADE`, `ON DELETE SET NULL` |
+| Database Relationships | One-to-One, One-to-Many, Many-to-Many |
+| Database Indexing | B-Tree, Composite Index, Index Performance |
+| Transactions | `COMMIT`, `ROLLBACK`, `SAVEPOINT` |
+| ACID Properties | Atomicity, Consistency, Isolation, Durability |
+| Normalization | 1NF, 2NF, 3NF, BCNF |
+| Query Optimization | `EXPLAIN`, `EXPLAIN ANALYZE`, Query Performance |
 
 ---
 
