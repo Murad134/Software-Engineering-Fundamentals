@@ -46,6 +46,7 @@ The most useful skill is not memorizing SQL queries. It is recognizing the patte
 ```sql
 WHERE
 ```
+Use `WHERE` to filter individual rows based on a condition.
 
 ### Question 1: Retrieve all students whose GPA is between 8.5 and 9.5.
 
@@ -91,6 +92,7 @@ WHERE MAJOR <> 'Mathematics';
 ```sql
 DISTINCT
 ```
+Use `DISTINCT` to return only unique values and remove duplicates.
 
 ### Question 1: Retrieve all unique majors available in the Student table.
 
@@ -124,6 +126,7 @@ FROM Student;
 ```sql
 COUNT()
 ```
+Use `COUNT()` to count rows or non-NULL values.
 
 ### Question 1: Write a query to find the total number of students in the Student table.
 
@@ -160,6 +163,7 @@ GROUP BY
 +
 AVG() / COUNT() / MAX() / SUM()
 ```
+Use `GROUP BY` with aggregate functions to calculate a result for each group.
 
 ### Question 1: Calculate the average GPA of students for each major.
 
@@ -215,6 +219,7 @@ GROUP BY
 +
 HAVING
 ```
+Use `HAVING` to filter groups after aggregate calculations.
 
 ### Question 1: Find all majors that have more than 3 students enrolled.
 
@@ -272,6 +277,7 @@ HAVING SUM(SALARY) > 100000;
 ```text
 INNER JOIN
 ```
+Use `INNER JOIN` to return only rows with matching records in both tables.
 
 ### Question 1: Retrieve each student's first name along with their scholarship amount.
 
@@ -321,6 +327,7 @@ WHERE sc.SCHOLARSHIP_AMOUNT > 0;
 ```text
 LEFT JOIN
 ```
+Use `LEFT JOIN` to keep every row from the left table, including rows without a match.
 
 ### Question 1: Retrieve all students along with their scholarship details, including students who have not received any scholarship.
 
@@ -369,6 +376,7 @@ LEFT JOIN Scholarship AS sc
 MAX()
 MIN()
 ```
+Use `MAX()` or `MIN()` to find the highest or lowest value.
 
 ### Question 1: Find the highest GPA among all students.
 
@@ -421,6 +429,7 @@ ORDER BY DESC / ASC
 +
 LIMIT
 ```
+Use `ORDER BY` with `LIMIT` to retrieve a fixed number of highest or lowest rows.
 
 ### Question 1: Retrieve the top 5 students with the highest GPA.
 
@@ -474,6 +483,7 @@ OFFSET
 +
 LIMIT
 ```
+Use `OFFSET` and `LIMIT` to retrieve a specific ranked row or the Nth value.
 
 ### Question 1: Write a query to find the second-highest GPA among all students.
 
@@ -549,6 +559,7 @@ GROUP BY
 +
 HAVING
 ```
+Use `GROUP BY` and `HAVING` to identify values that occur more than once.
 
 ### Question 1: Find all GPA values shared by at least two students.
 
@@ -611,6 +622,7 @@ JOIN Student AS s2
 ```text
 NOT EXISTS
 ```
+Use `NOT EXISTS` to find rows that have no matching related record.
 
 ### Question 1: Find all students who have not received any scholarships.
 
@@ -678,6 +690,7 @@ WHERE NOT EXISTS (
 ```text
 % 2
 ```
+Use the modulo operator to separate records with odd and even numbers.
 
 ### Question 1: Retrieve all students whose student IDs are odd numbers.
 
@@ -731,6 +744,7 @@ LENGTH()
 CONCAT()
 POSITION()
 ```
+Use string functions to transform, inspect, combine, or search text values.
 
 ### Question 1: Retrieve all student names in uppercase.
 
@@ -810,6 +824,7 @@ SET
 +
 WHERE
 ```
+Use `UPDATE`, `SET`, and `WHERE` to change selected existing records safely.
 
 ### Question 1: Write an SQL query to update the GPA of all students majoring in Computer Science to 7.5.
 
@@ -859,6 +874,7 @@ WHERE STUDENT_REF_ID IN (
 ```text
 PRIMARY KEY
 ```
+Use a `PRIMARY KEY` to uniquely identify every row in a table.
 
 **Concept:** A Primary Key uniquely identifies each record in a table. It cannot contain NULL or duplicate values.
 
@@ -911,6 +927,7 @@ FOREIGN KEY
 +
 REFERENCES
 ```
+Use a `FOREIGN KEY` to connect tables and enforce referential integrity.
 
 **Concept:** A Foreign Key establishes a relationship between two tables and maintains referential integrity.
 
@@ -967,6 +984,7 @@ CREATE TABLE Scholarship (
 ```text
 NOT NULL
 ```
+Use `NOT NULL` to require a value in a column.
 
 **Concept:** Ensures that a column cannot contain NULL values.
 
@@ -991,6 +1009,7 @@ CREATE TABLE Student (
 ```text
 UNIQUE
 ```
+Use `UNIQUE` to prevent duplicate non-NULL values in a column or column combination.
 
 **Concept:** Ensures that all non-NULL values in a column or group of columns are unique.
 
@@ -1028,6 +1047,7 @@ UNIQUE (EMAIL);
 ```text
 CHECK
 ```
+Use `CHECK` to validate inserted or updated values against a condition.
 
 **Concept:** Ensures that inserted or updated values satisfy a specified condition.
 
@@ -1059,6 +1079,7 @@ CHECK (SALARY > 0);
 ```text
 DEFAULT
 ```
+Use `DEFAULT` to provide a value automatically when one is not supplied.
 
 **Concept:** Provides a default value when an INSERT statement does not specify a value for a column.
 
@@ -1085,6 +1106,7 @@ THEN
 ELSE
 END
 ```
+Use `CASE WHEN` to return different results based on conditions.
 
 **Concept:** Performs conditional operations and returns different values based on specified conditions.
 
@@ -1130,6 +1152,7 @@ WHERE
     SELECT ...
 )
 ```
+Use a subquery to use the result of one query inside another query.
 
 **Concept:** A Subquery is a query written inside another SQL query.
 
@@ -1181,6 +1204,7 @@ OVER()
 PARTITION BY
 ORDER BY
 ```
+Use window functions to calculate across related rows without collapsing them.
 
 **Concept:** Window Functions perform calculations across related rows without combining them into a single result row.
 
@@ -1240,6 +1264,7 @@ EXTRACT()
 AGE()
 DATE_TRUNC()
 ```
+Use date and time functions to filter, extract, compare, or calculate dates.
 
 ### Question 1: Find employees who joined after January 1, 2025.
 
@@ -1278,6 +1303,7 @@ FROM Employee;
 UNION
 UNION ALL
 ```
+Use `UNION` or `UNION ALL` to combine results from multiple compatible queries.
 
 **Concept:** Combines the results of multiple SELECT statements.
 
@@ -1320,6 +1346,7 @@ JOIN
 +
 SAME TABLE
 ```
+Use a self join to compare rows or find relationships within the same table.
 
 **Concept:** A Self Join joins a table with itself to compare or retrieve related records within the same table.
 
