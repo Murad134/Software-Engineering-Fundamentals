@@ -1,30 +1,25 @@
 # Complete Tree Data Structure Learning Guide
 
-A step-by-step guide to understanding Tree Data Structures, Tree Traversals, Binary Trees, Binary Search Trees, and AVL Trees using C++.
+A structured, step-by-step guide to Tree Data Structures, Traversals, Binary Tree classifications, BST, and AVL Tree using C++.
+
+> **How this guide is organized:** Topics are grouped by their actual purpose and properties. Structural classifications (Full, Perfect, Complete), balancing concepts, and ordering-based trees (BST, AVL) are kept separate because they describe different characteristics.
 
 ---
 
-# Part 1: English Version
+# Part 1: Tree Fundamentals
 
-# 1. Tree Data Structure
+## 1. What is a Tree?
 
-## 1.1 What is a Tree?
+A **Tree** is a non-linear, hierarchical data structure consisting of nodes connected by edges. Unlike arrays and linked lists, it represents parent-child relationships.
 
-A **Tree** is a non-linear hierarchical data structure consisting of nodes connected by edges.
+### Real-world examples
+- File and folder systems
+- Organization hierarchies
+- HTML DOM
+- Database indexing
+- Decision-making systems
 
-Unlike arrays, linked lists, and stacks, a tree represents hierarchical relationships between data.
-
-### Real-World Examples
-
-- File and folder systems.
-- Organization hierarchies.
-- HTML DOM structure.
-- Database indexing.
-- Decision-making systems.
-
-### Basic Tree Terminology
-
-Consider the following tree:
+### Basic Tree
 
 ```mermaid
 flowchart TD
@@ -36,13 +31,15 @@ flowchart TD
     C --> G((7))
 ```
 
-| Term | Description | Example |
+### Tree Terminology
+
+| Term | Meaning | Example |
 |---|---|---|
-| Root | The topmost node | 1 |
+| Root | Topmost node | 1 |
 | Parent | A node that has children | 1 is parent of 2 and 3 |
-| Child | A node connected below a parent | 2 and 3 are children of 1 |
-| Siblings | Nodes having the same parent | 2 and 3 |
-| Leaf | A node with no children | 4, 5, 6, 7 |
+| Child | A node directly below a parent | 2 and 3 |
+| Siblings | Nodes with the same parent | 2 and 3 |
+| Leaf | A node without children | 4, 5, 6, 7 |
 | Edge | Connection between two nodes | 1 → 2 |
 | Ancestor | Parent, grandparent, etc. | 1 is ancestor of 4 |
 | Descendant | A node below another node | 4 is descendant of 1 |
@@ -51,9 +48,9 @@ flowchart TD
 | Height | Longest downward path from a node to a leaf, measured in edges | Height of 1 = 2 |
 | Subtree | A node and all its descendants | Subtree rooted at 2 |
 
-**Important:** In this guide, the height of a leaf is 0 and the depth of the root is 0. Some books use different conventions.
+**Convention:** In this guide, the root depth is 0 and a leaf height is 0. Some books use a different height convention.
 
-## 1.2 Important Properties
+### Important Properties
 
 For a tree with `N` nodes:
 
@@ -61,27 +58,29 @@ For a tree with `N` nodes:
 - There is exactly one path between any two nodes.
 - A tree is connected and contains no cycles.
 - Every node except the root has exactly one parent.
-- A tree with `N` nodes has at least one root.
 
-## 1.3 How to Think About a Tree
+### How to Think About a Tree Problem
 
-When you see a tree problem, identify:
-
-1. Which node is the root?
-2. What are the parent-child relationships?
-3. Which nodes are leaves?
-4. What is the height or depth?
-5. Do you need to search, insert, delete, or traverse nodes?
+1. Identify the root.
+2. Identify parent-child relationships.
+3. Find the leaf nodes.
+4. Determine height and depth if needed.
+5. Identify whether the task requires traversal, searching, insertion, or deletion.
 
 ---
 
-# 2. Tree Traversal
+# Part 2: Tree Traversal
 
-## 2.1 What is Tree Traversal?
+## 2. What is Tree Traversal?
 
 Tree Traversal means visiting every node of a tree in a specific order.
 
-For example, consider:
+There are two major traversal approaches:
+
+- **DFS (Depth First Search):** Explore a branch deeply before backtracking.
+- **BFS (Breadth First Search):** Explore nodes level by level.
+
+Use this tree for the examples:
 
 ```mermaid
 flowchart TD
@@ -93,100 +92,69 @@ flowchart TD
     C --> G((7))
 ```
 
-We can visit these nodes in different ways.
+## 2.1 DFS Traversals
 
-There are two major traversal categories:
+DFS commonly has three tree traversal orders.
 
-1. Depth First Search (DFS)
-2. Breadth First Search (BFS)
-
-## 2.2 DFS Traversal
-
-DFS explores a branch as deeply as possible before backtracking.
-
-There are three common DFS traversal methods.
-
-### A. Preorder Traversal
-
-**Order: Root → Left → Right**
-
-How it works:
+### A. Preorder — Root → Left → Right
 
 1. Visit the root.
 2. Traverse the left subtree.
 3. Traverse the right subtree.
 
-Example:
-
-```mermaid
-flowchart TD
-    A["1 (First)"] --> B["2 (Second)"]
-    A --> C["3 (Fifth)"]
-    B --> D["4 (Third)"]
-    B --> E["5 (Fourth)"]
-    C --> F["6 (Sixth)"]
-    C --> G["7 (Seventh)"]
-```
-
-Output:
-
 ```text
-1 2 4 5 3 6 7
+Output: 1 2 4 5 3 6 7
 ```
 
-### B. Inorder Traversal
-
-**Order: Left → Root → Right**
-
-How it works:
+### B. Inorder — Left → Root → Right
 
 1. Traverse the left subtree.
 2. Visit the root.
 3. Traverse the right subtree.
 
-Output:
-
 ```text
-4 2 5 1 6 3 7
+Output: 4 2 5 1 6 3 7
 ```
 
-### C. Postorder Traversal
-
-**Order: Left → Right → Root**
-
-How it works:
+### C. Postorder — Left → Right → Root
 
 1. Traverse the left subtree.
 2. Traverse the right subtree.
 3. Visit the root.
 
-Output:
-
 ```text
-4 5 2 6 7 3 1
+Output: 4 5 2 6 7 3 1
 ```
 
-## 2.3 BFS Traversal (Level Order)
+## 2.2 BFS — Level Order Traversal
 
-BFS visits nodes level by level, from left to right.
-
-It uses a **Queue (FIFO)** data structure.
-
-Output:
+BFS visits nodes level by level, from left to right. It uses a **Queue (FIFO)**.
 
 ```text
-1 2 3 4 5 6 7
+Output: 1 2 3 4 5 6 7
 ```
 
-How it works:
-
+Steps:
 1. Insert the root into the queue.
-2. Remove the front node.
-3. Visit that node.
-4. Insert its left and right children if they exist.
-5. Repeat until the queue becomes empty.
+2. Remove the front node and visit it.
+3. Insert its left and right children if they exist.
+4. Repeat until the queue is empty.
 
-## 2.4 C++ Implementation of Tree Traversals
+## 2.3 DFS vs BFS
+
+| Parameter | DFS | BFS |
+|---|---|---|
+| Full form | Depth First Search | Breadth First Search |
+| Main idea | Explore deeply, then backtrack | Explore level by level |
+| Data structure | Stack or recursion | Queue |
+| Principle | LIFO | FIFO |
+| Tree traversal examples | Preorder, Inorder, Postorder | Level Order |
+| Space | Depends on tree height | Depends on maximum width |
+| Common uses | Tree traversal, cycle detection, topological sort | Level order, shortest path in an unweighted graph |
+
+**Remember:** DFS uses a stack (explicitly or through recursion); BFS uses a queue.
+
+## 2.4 C++ Implementation
 
 ```cpp
 #include <bits/stdc++.h>
@@ -203,36 +171,29 @@ struct Node {
     }
 };
 
-// Preorder: Root -> Left -> Right
 void preorder(Node* root) {
-    if (root == nullptr) return;
-
+    if (!root) return;
     cout << root->data << " ";
     preorder(root->left);
     preorder(root->right);
 }
 
-// Inorder: Left -> Root -> Right
 void inorder(Node* root) {
-    if (root == nullptr) return;
-
+    if (!root) return;
     inorder(root->left);
     cout << root->data << " ";
     inorder(root->right);
 }
 
-// Postorder: Left -> Right -> Root
 void postorder(Node* root) {
-    if (root == nullptr) return;
-
+    if (!root) return;
     postorder(root->left);
     postorder(root->right);
     cout << root->data << " ";
 }
 
-// Level Order: BFS
 void levelOrder(Node* root) {
-    if (root == nullptr) return;
+    if (!root) return;
 
     queue<Node*> q;
     q.push(root);
@@ -243,23 +204,17 @@ void levelOrder(Node* root) {
 
         cout << current->data << " ";
 
-        if (current->left)
-            q.push(current->left);
-
-        if (current->right)
-            q.push(current->right);
+        if (current->left) q.push(current->left);
+        if (current->right) q.push(current->right);
     }
 }
 
 int main() {
     Node* root = new Node(1);
-
     root->left = new Node(2);
     root->right = new Node(3);
-
     root->left->left = new Node(4);
     root->left->right = new Node(5);
-
     root->right->left = new Node(6);
     root->right->right = new Node(7);
 
@@ -279,7 +234,7 @@ int main() {
 }
 ```
 
-Output:
+### Output
 
 ```text
 Preorder: 1 2 4 5 3 6 7
@@ -288,40 +243,29 @@ Postorder: 4 5 2 6 7 3 1
 Level Order: 1 2 3 4 5 6 7
 ```
 
-## 2.5 Traversal Complexity
+### Traversal Complexity
 
-| Traversal | Time Complexity | Auxiliary Space |
+| Traversal | Time | Auxiliary space |
 |---|---|---|
 | Preorder | O(N) | O(H) |
 | Inorder | O(N) | O(H) |
 | Postorder | O(N) | O(H) |
 | Level Order | O(N) | O(W) |
 
-Where:
-
-- `N` = Number of nodes.
-- `H` = Height of the tree (recursive call stack).
-- `W` = Maximum width of the tree (queue).
+`N` = number of nodes, `H` = tree height, `W` = maximum tree width.
 
 ---
 
-# 3. Binary Tree
+# Part 3: Binary Tree Fundamentals
 
-## 3.1 What is a Binary Tree?
+## 3. What is a Binary Tree?
 
-A **Binary Tree** is a tree data structure in which each node can have at most two children:
+A **Binary Tree** is a tree in which each node can have at most two children:
 
-1. Left Child
-2. Right Child
+1. Left child
+2. Right child
 
-A node can have:
-
-- No children.
-- Only a left child.
-- Only a right child.
-- Both left and right children.
-
-Example:
+A node may have no child, only a left child, only a right child, or both children.
 
 ```mermaid
 flowchart TD
@@ -332,19 +276,11 @@ flowchart TD
     C --> F((60))
 ```
 
-Here:
+Here, 10 is the root; 20 and 30 are its children; 40 and 50 are children of 20; and 60 is the left child of 30.
 
-- 10 is the root.
-- 20 and 30 are children of 10.
-- 40 and 50 are children of 20.
-- 60 is the left child of 30.
-
-## 3.2 How to Implement a Binary Tree in C++
+## 3.1 C++ Representation
 
 ```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
 struct Node {
     int data;
     Node* left;
@@ -362,41 +298,43 @@ int main() {
 
     root->left = new Node(20);
     root->right = new Node(30);
-
     root->left->left = new Node(40);
     root->left->right = new Node(50);
-
     root->right->left = new Node(60);
 
     return 0;
 }
 ```
 
-## 3.3 Important Properties
+Each node stores:
+- `data`: the node's value.
+- `left`: address of the left child.
+- `right`: address of the right child.
 
-For a binary tree:
+## 3.2 Important Properties
 
-- Maximum number of nodes at level `L` = `2^L`, assuming root level is 0.
-- Maximum number of nodes in a binary tree of height `H` = `2^(H+1) - 1`.
-- A binary tree can be empty.
+Assuming the root is at level 0:
+
+- Maximum nodes at level `L` = `2^L`.
+- Maximum nodes in a binary tree of height `H` = `2^(H+1) - 1`.
 - Each node can have at most two children.
+- A binary tree does not necessarily follow any value-ordering rule.
 
-**Remember:** Every Binary Search Tree is a Binary Tree, but every Binary Tree is not a Binary Search Tree.
+> Every BST is a Binary Tree, but every Binary Tree is not a BST.
 
 ---
 
-# 4. Full Binary Tree
+# Part 4: Structural Types of Binary Tree
 
-## 4.1 What is a Full Binary Tree?
+This section compares tree structures based on **how many children nodes have and how levels are filled**. These types do not define how values are ordered.
+
+## 4. Full Binary Tree
 
 A **Full Binary Tree** is a binary tree where every node has either:
-
 - Exactly 2 children, or
 - 0 children.
 
 A node cannot have exactly one child.
-
-## 4.2 Example
 
 ```mermaid
 flowchart TD
@@ -408,14 +346,9 @@ flowchart TD
     C --> G((7))
 ```
 
-This is a Full Binary Tree because:
+This is Full because every internal node has two children and every leaf has zero children.
 
-- Node 1 has two children.
-- Node 2 has two children.
-- Node 3 has two children.
-- Nodes 4, 5, 6, and 7 have zero children.
-
-## 4.3 Invalid Example
+### Invalid example
 
 ```mermaid
 flowchart TD
@@ -424,48 +357,29 @@ flowchart TD
     B --> D((4))
 ```
 
-This is NOT a Full Binary Tree because node 2 has exactly one child.
+This is not Full because node 2 has exactly one child.
 
-## 4.4 Important Properties
+### Full Binary Tree Formula
 
-If:
-
-- `I` = Number of internal nodes.
-- `L` = Number of leaf nodes.
-- `N` = Total number of nodes.
-
-Then:
+Let:
+- `I` = number of internal nodes
+- `L` = number of leaf nodes
+- `N` = total number of nodes
 
 ```text
 L = I + 1
 N = 2I + 1
 ```
 
-Example:
+Example: If `I = 3`, then `L = 4` and `N = 7`.
 
-If there are 3 internal nodes:
-
-```text
-L = 3 + 1 = 4
-N = 3 + 4 = 7
-```
-
-**Key idea:** Every internal node must have exactly two children.
-
----
-
-# 5. Perfect Binary Tree
-
-## 5.1 What is a Perfect Binary Tree?
+## 5. Perfect Binary Tree
 
 A **Perfect Binary Tree** is a binary tree where:
 
 1. Every internal node has exactly two children.
 2. All leaf nodes are at the same level.
-
-In simple words, every level is completely filled.
-
-## 5.2 Example
+3. Every level is completely filled.
 
 ```mermaid
 flowchart TD
@@ -477,67 +391,25 @@ flowchart TD
     C --> G((7))
 ```
 
-This is a Perfect Binary Tree because:
+### Perfect Binary Tree Formulas
 
-- Every internal node has two children.
-- All leaf nodes are at level 2.
-- Every level is completely filled.
-
-## 5.3 Important Formula
-
-If the height is `H` and the root is at level 0:
-
-**Total number of nodes:**
+If height is `H` and root level is 0:
 
 ```text
-N = 2^(H+1) - 1
+Total nodes:     N = 2^(H+1) - 1
+Leaf nodes:      L = 2^H
+Internal nodes:  I = 2^H - 1
 ```
 
-**Number of leaf nodes:**
+For `H = 2`, total nodes = `2^3 - 1 = 7`.
 
-```text
-L = 2^H
-```
-
-**Number of internal nodes:**
-
-```text
-I = 2^H - 1
-```
-
-Example:
-
-For height 2:
-
-```text
-N = 2^(2+1) - 1
-N = 8 - 1
-N = 7
-```
-
-## 5.4 Full vs Perfect Binary Tree
-
-| Full Binary Tree | Perfect Binary Tree |
-|---|---|
-| Every node has either 0 or 2 children. | Every internal node has 2 children. |
-| Leaf nodes may be at different levels. | All leaf nodes are at the same level. |
-| Every full tree does not need to be perfect. | Every perfect tree is full. |
-
-**Remember:** Perfect Binary Tree = Full Binary Tree + All leaves at the same level.
-
----
-
-# 6. Complete Binary Tree
-
-## 6.1 What is a Complete Binary Tree?
+## 6. Complete Binary Tree
 
 A **Complete Binary Tree** is a binary tree where:
 
-1. Every level is completely filled except possibly the last level.
-2. Nodes at the last level are filled from left to right.
-3. There must not be a gap before a later node at the last level.
-
-## 6.2 Example
+1. Every level is completely filled except possibly the last.
+2. The last level is filled from left to right.
+3. There cannot be a gap on the left before a later node on the right.
 
 ```mermaid
 flowchart TD
@@ -548,13 +420,9 @@ flowchart TD
     C --> F((6))
 ```
 
-This is a Complete Binary Tree because:
+This is Complete because the last level is filled from the left without gaps.
 
-- Levels 0 and 1 are completely filled.
-- The last level is filled from left to right.
-- There is no missing position before node 6.
-
-## 6.3 Invalid Example
+### Invalid example
 
 ```mermaid
 flowchart TD
@@ -564,11 +432,11 @@ flowchart TD
     C --> G((7))
 ```
 
-This is NOT a Complete Binary Tree because node 7 appears after missing positions on the left side of the last level.
+This is not Complete because a right-side position is occupied after a missing position on the left.
 
-## 6.4 Array Representation
+### Array Representation
 
-Complete Binary Trees can be efficiently stored in arrays.
+Complete Binary Trees can be efficiently represented using an array.
 
 For a 0-based array index `i`:
 
@@ -581,58 +449,69 @@ Parent      = (i - 1) / 2
 Example:
 
 ```text
-Tree:
-
         1
        / \
       2   3
      / \  /
     4  5 6
 
-Array:
-[1, 2, 3, 4, 5, 6]
+Array: [1, 2, 3, 4, 5, 6]
 ```
 
-For node at index 1:
+For node 2 at index 1:
+- Left child index = `2 * 1 + 1 = 3` → value 4
+- Right child index = `2 * 1 + 2 = 4` → value 5
+- Parent index = `(1 - 1) / 2 = 0` → value 1
 
-```text
-Left Child  = 2 * 1 + 1 = 3  → 4
-Right Child = 2 * 1 + 2 = 4 → 5
-Parent      = (1 - 1) / 2 = 0 → 1
-```
+### Applications
+- Binary Heap
+- Priority Queue
+- Heap Sort
+- Dijkstra's Algorithm
+- Prim's Algorithm
 
-## 6.5 Real-World Application
+## 7. Full vs Perfect vs Complete Binary Tree
 
-Complete Binary Trees are especially important for implementing **Binary Heaps**, which are used in:
+| Feature | Full | Perfect | Complete |
+|---|---|---|---|
+| Main condition | Every node has 0 or 2 children | All levels are completely filled | Last level is filled left to right |
+| Can a node have one child? | No | No | Yes, in some valid shapes |
+| Must all leaves be at same level? | No | Yes | No |
+| Must every level be full? | No | Yes | All except possibly last |
+| Key idea | Child count | All levels full | Left-to-right filling |
 
-- Priority Queues.
-- Heap Sort.
-- Dijkstra's Algorithm.
-- Prim's Algorithm.
+**Important relationship:**
+- Every Perfect Binary Tree is Full.
+- Every Perfect Binary Tree is Complete.
+- A Full Binary Tree is not necessarily Perfect.
+- A Complete Binary Tree is not necessarily Full.
 
-**Remember:** Complete Binary Tree = All levels full except possibly the last, which is filled from left to right.
+**Quick memory trick:**
+- Full → 0 or 2 children.
+- Perfect → all levels full.
+- Complete → last level fills from left to right.
 
 ---
 
-# 7. Balanced Binary Tree
+# Part 5: Balanced Binary Tree
 
-## 7.1 What is a Balanced Binary Tree?
+## 8. What is a Balanced Binary Tree?
 
-A binary tree is height-balanced if, for every node, the difference between the heights of its left and right subtrees is at most 1.
+A binary tree is **height-balanced** if, at every node, the difference between the heights of its left and right subtrees is at most 1.
 
-Formula:
+### Balance Factor
 
 ```text
 Balance Factor = Height(Left Subtree) - Height(Right Subtree)
 ```
 
-For a height-balanced tree:
+For the height-balanced condition used in this guide:
 
 ```text
 -1 <= Balance Factor <= 1
 ```
 
-## 7.2 Balanced Example
+### Balanced example
 
 ```mermaid
 flowchart TD
@@ -643,9 +522,7 @@ flowchart TD
     C --> F((60))
 ```
 
-The height difference at every node is at most 1.
-
-## 7.3 Unbalanced Example
+### Unbalanced example
 
 ```mermaid
 flowchart TD
@@ -655,53 +532,38 @@ flowchart TD
     D --> E((50))
 ```
 
-This is a skewed tree and is not height-balanced.
+This is a skewed tree. Its height is large compared with its number of nodes.
 
-## 7.4 Why Do We Need Balanced Trees?
+## 8.1 Why is Balance Important?
 
-Consider searching for a value in a tree.
+- A balanced search tree can keep its height around `O(log N)`.
+- A skewed tree can have height `O(N)`.
+- Smaller height can improve search, insertion, and deletion performance.
 
-If the tree is balanced, its height is approximately logarithmic:
-
-```text
-O(log N)
-```
-
-If the tree becomes skewed, its height can become:
-
-```text
-O(N)
-```
-
-A balanced tree keeps the height small, improving operations such as searching, insertion, and deletion.
-
-**Important:** Height-balanced is a specific structural property. It does not simply mean that the tree looks visually symmetric.
+> Balanced does not simply mean visually symmetric. The height condition must hold at every node.
 
 ---
 
-# 8. Binary Search Tree (BST)
+# Part 6: Ordered Binary Tree — Binary Search Tree
 
-## 8.1 What is a Binary Search Tree?
+## 9. What is a Binary Search Tree (BST)?
 
-A **Binary Search Tree (BST)** is a binary tree that follows a specific ordering rule.
+A **Binary Search Tree** is a Binary Tree that follows an ordering rule.
 
 For every node:
+- All values in the left subtree are smaller than the node.
+- All values in the right subtree are greater than the node.
+- Both subtrees must also follow the BST rule.
 
-- Values in the left subtree are smaller than the node.
-- Values in the right subtree are greater than the node.
-- Both left and right subtrees must also follow BST rules.
+**Duplicate values are not allowed in this guide's implementation.**
 
-For this guide, duplicate values are not allowed.
+### Example
 
-## 8.2 Example
-
-Insert these values:
+Insert:
 
 ```text
 50, 30, 70, 20, 40, 60, 80
 ```
-
-BST:
 
 ```mermaid
 flowchart TD
@@ -713,44 +575,16 @@ flowchart TD
     C --> G((80))
 ```
 
-## 8.3 How BST Insertion Works
+## 9.1 How BST Insertion Works
 
-Let's insert:
+Insert `50, 30, 70, 20`:
 
-```text
-50, 30, 70, 20
-```
+1. Insert 50. The tree is empty, so 50 becomes the root.
+2. Insert 30. Since `30 < 50`, move left.
+3. Insert 70. Since `70 > 50`, move right.
+4. Insert 20. Since `20 < 50` and `20 < 30`, insert it as the left child of 30.
 
-Step 1: Insert 50.
-
-The tree is empty, so 50 becomes the root.
-
-Step 2: Insert 30.
-
-```text
-30 < 50
-```
-
-Move to the left of 50.
-
-Step 3: Insert 70.
-
-```text
-70 > 50
-```
-
-Move to the right of 50.
-
-Step 4: Insert 20.
-
-```text
-20 < 50
-20 < 30
-```
-
-Insert 20 as the left child of 30.
-
-## 8.4 C++ Implementation
+## 9.2 C++ Implementation
 
 ```cpp
 #include <bits/stdc++.h>
@@ -767,40 +601,27 @@ struct Node {
     }
 };
 
-// Insert a value
 Node* insert(Node* root, int value) {
-    if (root == nullptr) {
-        return new Node(value);
-    }
+    if (root == nullptr) return new Node(value);
 
-    if (value < root->data) {
+    if (value < root->data)
         root->left = insert(root->left, value);
-    }
-    else if (value > root->data) {
+    else if (value > root->data)
         root->right = insert(root->right, value);
-    }
 
     return root;
 }
 
-// Search a value
 bool search(Node* root, int key) {
-    if (root == nullptr) {
-        return false;
-    }
+    if (root == nullptr) return false;
+    if (root->data == key) return true;
 
-    if (root->data == key) {
-        return true;
-    }
-
-    if (key < root->data) {
+    if (key < root->data)
         return search(root->left, key);
-    }
 
     return search(root->right, key);
 }
 
-// Inorder traversal
 void inorder(Node* root) {
     if (root == nullptr) return;
 
@@ -811,12 +632,10 @@ void inorder(Node* root) {
 
 int main() {
     Node* root = nullptr;
-
     vector<int> values = {50, 30, 70, 20, 40, 60, 80};
 
-    for (int value : values) {
+    for (int value : values)
         root = insert(root, value);
-    }
 
     cout << "Inorder: ";
     inorder(root);
@@ -828,101 +647,62 @@ int main() {
 }
 ```
 
-Output:
+### Output
 
 ```text
 Inorder: 20 30 40 50 60 70 80
 Search 40: Found
 ```
 
-## 8.5 Why Does Inorder Traversal Matter in BST?
+## 9.3 Why Does Inorder Traversal Return Sorted Values?
 
-Inorder traversal follows:
+- BST rule: `Left < Root < Right`.
+- Inorder order: `Left → Root → Right`.
+- Therefore, inorder traversal visits values in ascending order.
 
-```text
-Left → Root → Right
-```
+## 9.4 BST Complexity
 
-Since BST values are ordered:
+| Operation | Average case* | Worst case |
+|---|---:|---:|
+| Search | O(log N) | O(N) |
+| Insertion | O(log N) | O(N) |
+| Deletion | O(log N) | O(N) |
 
-- Left values are smaller.
-- Root comes next.
-- Right values are greater.
-
-Therefore, inorder traversal of a BST produces values in ascending order.
-
-## 8.6 BST Search Complexity
-
-| Case | Time Complexity |
-|---|---|
-| Best Case | O(1) |
-| Average Case | O(log N), under reasonably balanced/random structure |
-| Worst Case | O(N), when the tree is skewed |
-
-**Important:** A normal BST does not automatically remain balanced.
+`*` Average-case behavior assumes a reasonably balanced/random tree. A normal BST does not automatically remain balanced.
 
 ---
 
-# 9. AVL Tree
+# Part 7: Self-Balancing BST — AVL Tree
 
-## 9.1 What is an AVL Tree?
+## 10. What is an AVL Tree?
 
-An **AVL Tree** is a self-balancing Binary Search Tree.
-
-It follows all BST ordering rules and additionally maintains a balance condition.
-
-For every node:
+An **AVL Tree** is a self-balancing Binary Search Tree. It follows BST ordering rules and additionally maintains a balance condition.
 
 ```text
 Balance Factor = Height(Left) - Height(Right)
+Allowed balance factors: -1, 0, +1
 ```
 
-Allowed balance factors:
+If insertion or deletion makes a node unbalanced, AVL uses rotations to restore balance.
 
-```text
--1, 0, +1
-```
+## 10.1 Why Do We Need AVL?
 
-If insertion or deletion makes a node unbalanced, the AVL Tree performs rotations to restore balance.
+A normal BST can become skewed. For example, inserting `10, 20, 30, 40, 50` in order can create a chain-like tree.
 
-## 9.2 Why Do We Need AVL Trees?
+A skewed BST may require `O(N)` time for searching. AVL maintains logarithmic height, so search, insertion, and deletion are `O(log N)`.
 
-A normal BST can become skewed.
+## 10.2 Four AVL Rotation Cases
 
-Example:
-
-Insert:
-
-```text
-10, 20, 30, 40, 50
-```
-
-Normal BST:
-
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    B --> C((30))
-    C --> D((40))
-    D --> E((50))
-```
-
-Searching can take `O(N)` time.
-
-An AVL Tree automatically balances itself to keep its height `O(log N)`.
-
-## 9.3 Four Types of AVL Rotations
-
-There are four imbalance cases:
-
-1. LL (Left Left)
-2. RR (Right Right)
-3. LR (Left Right)
-4. RL (Right Left)
+| Case | Where the new value is inserted | Rotation |
+|---|---|---|
+| LL | Left subtree of left child | Right Rotation |
+| RR | Right subtree of right child | Left Rotation |
+| LR | Right subtree of left child | Left Rotation, then Right Rotation |
+| RL | Left subtree of right child | Right Rotation, then Left Rotation |
 
 ### A. LL Case — Right Rotation
 
-Occurs when a node becomes unbalanced because a value is inserted into the left subtree of its left child.
+Insertion occurs in the left subtree of the left child.
 
 Before:
 
@@ -932,9 +712,7 @@ flowchart TD
     B --> C((10))
 ```
 
-Solution: Perform a Right Rotation.
-
-After:
+After right rotation:
 
 ```mermaid
 flowchart TD
@@ -944,7 +722,7 @@ flowchart TD
 
 ### B. RR Case — Left Rotation
 
-Occurs when a value is inserted into the right subtree of the right child.
+Insertion occurs in the right subtree of the right child.
 
 Before:
 
@@ -954,9 +732,7 @@ flowchart TD
     B --> C((30))
 ```
 
-Solution: Perform a Left Rotation.
-
-After:
+After left rotation:
 
 ```mermaid
 flowchart TD
@@ -966,7 +742,7 @@ flowchart TD
 
 ### C. LR Case — Left Rotation + Right Rotation
 
-Occurs when a value is inserted into the right subtree of the left child.
+Insertion occurs in the right subtree of the left child.
 
 Before:
 
@@ -976,8 +752,7 @@ flowchart TD
     B --> C((20))
 ```
 
-Solution:
-
+Steps:
 1. Left rotate the left child.
 2. Right rotate the unbalanced node.
 
@@ -991,7 +766,7 @@ flowchart TD
 
 ### D. RL Case — Right Rotation + Left Rotation
 
-Occurs when a value is inserted into the left subtree of the right child.
+Insertion occurs in the left subtree of the right child.
 
 Before:
 
@@ -1001,8 +776,7 @@ flowchart TD
     B --> C((20))
 ```
 
-Solution:
-
+Steps:
 1. Right rotate the right child.
 2. Left rotate the unbalanced node.
 
@@ -1014,25 +788,16 @@ flowchart TD
     A --> C((30))
 ```
 
-## 9.4 How to Identify the Rotation?
+### Easy Rotation Memory Trick
 
-| Case | Insertion Location | Required Rotation |
-|---|---|---|
-| LL | Left subtree of left child | Right Rotation |
-| RR | Right subtree of right child | Left Rotation |
-| LR | Right subtree of left child | Left Rotation, then Right Rotation |
-| RL | Left subtree of right child | Right Rotation, then Left Rotation |
+```text
+LL → Right
+RR → Left
+LR → Left + Right
+RL → Right + Left
+```
 
-**Easy memory trick:**
-
-- LL → Right
-- RR → Left
-- LR → Left + Right
-- RL → Right + Left
-
-## 9.5 AVL Tree C++ Implementation
-
-The following implementation demonstrates AVL insertion and all four rotation cases.
+## 10.3 AVL C++ Implementation (Insertion)
 
 ```cpp
 #include <bits/stdc++.h>
@@ -1057,9 +822,7 @@ int getHeight(Node* node) {
 
 int getBalance(Node* node) {
     if (!node) return 0;
-
-    return getHeight(node->left) -
-           getHeight(node->right);
+    return getHeight(node->left) - getHeight(node->right);
 }
 
 void updateHeight(Node* node) {
@@ -1069,7 +832,6 @@ void updateHeight(Node* node) {
     );
 }
 
-// Right Rotation
 Node* rightRotate(Node* y) {
     Node* x = y->left;
     Node* T2 = x->right;
@@ -1083,7 +845,6 @@ Node* rightRotate(Node* y) {
     return x;
 }
 
-// Left Rotation
 Node* leftRotate(Node* x) {
     Node* y = x->right;
     Node* T2 = y->left;
@@ -1097,46 +858,36 @@ Node* leftRotate(Node* x) {
     return y;
 }
 
-// AVL Insertion
 Node* insert(Node* root, int key) {
     // Normal BST insertion
-    if (!root) {
-        return new Node(key);
-    }
+    if (!root) return new Node(key);
 
-    if (key < root->key) {
+    if (key < root->key)
         root->left = insert(root->left, key);
-    }
-    else if (key > root->key) {
+    else if (key > root->key)
         root->right = insert(root->right, key);
-    }
-    else {
+    else
         return root; // Ignore duplicates
-    }
 
-    // Update height
+    // Update height and calculate balance
     updateHeight(root);
-
-    // Check balance
     int balance = getBalance(root);
 
-    // LL Case
-    if (balance > 1 && key < root->left->key) {
+    // LL
+    if (balance > 1 && key < root->left->key)
         return rightRotate(root);
-    }
 
-    // RR Case
-    if (balance < -1 && key > root->right->key) {
+    // RR
+    if (balance < -1 && key > root->right->key)
         return leftRotate(root);
-    }
 
-    // LR Case
+    // LR
     if (balance > 1 && key > root->left->key) {
         root->left = leftRotate(root->left);
         return rightRotate(root);
     }
 
-    // RL Case
+    // RL
     if (balance < -1 && key < root->right->key) {
         root->right = rightRotate(root->right);
         return leftRotate(root);
@@ -1147,7 +898,6 @@ Node* insert(Node* root, int key) {
 
 void inorder(Node* root) {
     if (!root) return;
-
     inorder(root->left);
     cout << root->key << " ";
     inorder(root->right);
@@ -1155,12 +905,10 @@ void inorder(Node* root) {
 
 int main() {
     Node* root = nullptr;
-
     vector<int> values = {30, 20, 10, 40, 50, 25};
 
-    for (int value : values) {
+    for (int value : values)
         root = insert(root, value);
-    }
 
     cout << "AVL Inorder: ";
     inorder(root);
@@ -1175,59 +923,100 @@ Output:
 AVL Inorder: 10 20 25 30 40 50
 ```
 
-The inorder output is sorted because an AVL Tree is also a BST.
+The inorder output is sorted because AVL is also a BST.
 
-**Note:** This code demonstrates insertion and rebalancing. AVL deletion requires additional rebalancing logic.
+> This implementation demonstrates insertion and rebalancing. AVL deletion requires additional rebalancing logic.
 
-## 9.6 AVL Tree Complexity
+## 10.4 AVL Complexity
 
 | Operation | Time Complexity |
 |---|---|
 | Search | O(log N) |
 | Insertion | O(log N) |
 | Deletion | O(log N) |
-| Rotation | O(1) |
+| Single rotation | O(1) |
 
 ---
 
-# 10. Comparison of Tree Types
+# Part 8: Difference-Based Comparison
 
-| Tree Type | Main Rule | Important Property |
+## 11. Understand Which Concept Describes What
+
+The most important point is that these terms describe different properties. They should not all be treated as mutually exclusive tree types.
+
+| Concept | What does it describe? | Main rule |
 |---|---|---|
-| Binary Tree | At most 2 children | No ordering rule required |
-| Full Binary Tree | 0 or 2 children | No node has exactly 1 child |
-| Perfect Binary Tree | All levels completely filled | All leaves at the same level |
-| Complete Binary Tree | Last level filled left to right | Used in Binary Heaps |
-| Balanced Binary Tree | Height difference at each node is at most 1 | Keeps height small |
-| Binary Search Tree | Left < Root < Right | Inorder gives sorted values |
-| AVL Tree | BST + balance factor constraint | Self-balancing BST |
+| Binary Tree | Maximum number of children | At most 2 children |
+| Full Binary Tree | Number of children | Every node has 0 or 2 children |
+| Perfect Binary Tree | Level completion | Every level is full |
+| Complete Binary Tree | Position of nodes | Last level fills left to right |
+| Balanced Binary Tree | Height difference | Subtree height difference is at most 1 |
+| BST | Value ordering | Left < Root < Right |
+| AVL Tree | Ordering + balancing | BST rules + AVL balance condition |
 
-# 11. Important Interview Questions
+## 11.1 Structural vs Ordering vs Balancing
 
+| Category | Concepts | What to check |
+|---|---|---|
+| Basic structure | Binary Tree | Can a node have more than two children? |
+| Structural shape | Full, Perfect, Complete | How many children does each node have? Are levels filled? |
+| Height condition | Balanced Binary Tree | Is the subtree height difference at most 1 at every node? |
+| Value ordering | BST | Are left values smaller and right values greater? |
+| Self-balancing ordered tree | AVL | Does it follow BST rules and maintain balance? |
+
+## 11.2 Important Relationships
+
+- Full, Perfect, and Complete describe the **shape/structure** of a Binary Tree.
+- Balanced describes a **height condition**.
+- BST describes a **value-ordering rule**.
+- AVL combines **BST ordering and a strict balancing condition**.
+- A tree can satisfy more than one property at the same time. For example, a Perfect Binary Tree is also Full and Complete.
+
+---
+
+# Part 9: Interview Preparation
+
+## 12. Important Interview Questions
+
+### Tree Fundamentals
 1. What is a Tree Data Structure?
-2. What is the difference between a tree and a graph?
-3. What are root, parent, child, leaf, depth, and height?
-4. What is Tree Traversal?
-5. What is the difference between DFS and BFS?
-6. What are Preorder, Inorder, and Postorder traversals?
-7. Why does BFS use a Queue?
-8. Why does DFS use a Stack or Recursion?
-9. What is a Binary Tree?
-10. What is the difference between Full and Perfect Binary Trees?
-11. What is the difference between Perfect and Complete Binary Trees?
-12. What is a Balanced Binary Tree?
-13. What is a Binary Search Tree?
-14. Why does Inorder Traversal of a BST return sorted values?
-15. What happens when a BST becomes skewed?
-16. What is an AVL Tree?
-17. What is a Balance Factor?
-18. Explain LL, RR, LR, and RL rotations.
-19. Why do AVL Trees need rotations?
-20. What is the time complexity of BST and AVL operations?
+2. What is the difference between a Tree and a Graph?
+3. What are Root, Parent, Child, Leaf, Depth, and Height?
+4. Why does a tree with `N` nodes have `N - 1` edges?
 
-# 12. Practice Problems
+### Traversal
+5. What is Tree Traversal?
+6. What is the difference between DFS and BFS?
+7. Explain Preorder, Inorder, and Postorder.
+8. Why does BFS use a Queue?
+9. Why does DFS use a Stack or Recursion?
 
-Practice these in order:
+### Binary Tree Structure
+10. What is a Binary Tree?
+11. What is the difference between Full and Perfect Binary Trees?
+12. What is the difference between Perfect and Complete Binary Trees?
+13. Can a Complete Binary Tree have a node with only one child?
+14. Why are Complete Binary Trees useful for heaps?
+
+### Balance and BST
+15. What is a Balanced Binary Tree?
+16. What is a Binary Search Tree?
+17. Why does inorder traversal of a BST return sorted values?
+18. What happens when a BST becomes skewed?
+19. What are the average and worst-case BST complexities?
+
+### AVL
+20. What is an AVL Tree?
+21. What is a Balance Factor?
+22. Explain LL, RR, LR, and RL rotations.
+23. Why does an AVL Tree need rotations?
+24. Compare BST and AVL operation complexities.
+
+---
+
+# Part 10: Practice Problems
+
+## 13. Beginner to Advanced Practice
 
 | Level | Problem |
 |---|---|
@@ -1236,85 +1025,79 @@ Practice these in order:
 | Beginner | Inorder Traversal |
 | Beginner | Postorder Traversal |
 | Beginner | Level Order Traversal |
-| Beginner | Count the Number of Nodes |
-| Beginner | Find the Height of a Tree |
-| Intermediate | Count Leaf Nodes |
-| Intermediate | Find the Maximum Value |
+| Beginner | Count total nodes |
+| Beginner | Find the height of a tree |
+| Intermediate | Count leaf nodes |
+| Intermediate | Find the maximum value |
 | Intermediate | Search in a BST |
 | Intermediate | Insert into a BST |
-| Intermediate | Find Minimum and Maximum in a BST |
+| Intermediate | Find minimum and maximum in a BST |
 | Intermediate | Validate a BST |
-| Intermediate | Find the Lowest Common Ancestor |
-| Advanced | Delete a Node from a BST |
-| Advanced | Check Whether a Tree is Balanced |
-| Advanced | Implement AVL Insertion |
-| Advanced | Implement All Four AVL Rotations |
-
-# 13. Recommended Learning Order
-
-Follow this order instead of jumping directly into AVL Trees:
-
-```text
-1. Tree Data Structure
-       ↓
-2. Tree Terminology
-       ↓
-3. Tree Traversal
-       ↓
-4. Binary Tree
-       ↓
-5. Full Binary Tree
-       ↓
-6. Perfect Binary Tree
-       ↓
-7. Complete Binary Tree
-       ↓
-8. Balanced Binary Tree
-       ↓
-9. Binary Search Tree
-       ↓
-10. AVL Tree
-```
-
-**Learning Goal:** Before moving to the next topic, you should be able to explain the concept, draw its structure, perform a dry run, and implement the basic operations in C++.
+| Intermediate | Find Lowest Common Ancestor |
+| Advanced | Delete a node from a BST |
+| Advanced | Check whether a tree is balanced |
+| Advanced | Implement AVL insertion |
+| Advanced | Implement all four AVL rotations |
 
 ---
 
-# Part 2: বাংলা Version
+# Part 11: Recommended Learning Roadmap
 
-# ১. Tree Data Structure
+## 14. Follow This Order
 
-## ১.১ Tree কী?
-
-Tree হলো একটি Non-Linear Data Structure, যেখানে Node এবং Edge ব্যবহার করে hierarchical relationship তৈরি করা হয়।
-
-Array বা Linked List-এর মতো data একটার পর একটা সাজানো থাকে না। বরং একটি parent node-এর অধীনে একাধিক child node থাকতে পারে।
-
-### বাস্তব জীবনের উদাহরণ
-
-- Computer-এর File ও Folder System।
-- Company Organization Structure।
-- HTML DOM।
-- Database Indexing।
-- Decision Tree।
-
-### Tree-এর গুরুত্বপূর্ণ Terminology
-
-নিচের Tree-টি দেখো:
-
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-    B --> E((5))
-    C --> F((6))
-    C --> G((7))
+```text
+1. Tree Fundamentals
+        ↓
+2. Tree Terminology and Properties
+        ↓
+3. Tree Traversal (DFS and BFS)
+        ↓
+4. Binary Tree
+        ↓
+5. Full, Perfect and Complete Binary Trees
+        ↓
+6. Balanced Binary Tree
+        ↓
+7. Binary Search Tree
+        ↓
+8. AVL Tree and Rotations
+        ↓
+9. Interview Questions and Practice Problems
 ```
 
-| Term | অর্থ | Example |
+### Learning Goal
+
+Before moving to the next topic, make sure you can:
+
+1. Explain the concept in your own words.
+2. Draw the tree structure.
+3. Identify the differences from related concepts.
+4. Perform a dry run with sample input.
+5. Implement the basic operations in C++.
+6. Explain time and space complexity.
+
+---
+
+# Part 12: বাংলা Version (বাংলায় শেখার জন্য)
+
+> English section-এর topic order অনুসরণ করে নিচের বাংলা notes পড়বে। Code implementation-এর জন্য উপরের C++ section ব্যবহার করতে পারবে।
+
+## ১. Tree Data Structure কী?
+
+Tree হলো একটি Non-Linear Data Structure, যেখানে Node এবং Edge ব্যবহার করে Hierarchical Relationship তৈরি করা হয়। এখানে একটি Parent Node-এর অধীনে এক বা একাধিক Child Node থাকতে পারে।
+
+### বাস্তব জীবনের উদাহরণ
+- Computer-এর File ও Folder System
+- Company Organization Structure
+- HTML DOM
+- Database Indexing
+- Decision Tree
+
+### গুরুত্বপূর্ণ Terminology
+
+| Term | বাংলা অর্থ | Example |
 |---|---|---|
-| Root | Tree-এর সবচেয়ে উপরের Node | 1 |
+| Root | সবচেয়ে উপরের Node | 1 |
 | Parent | যে Node-এর Child আছে | 1 হলো 2 ও 3-এর Parent |
 | Child | Parent-এর নিচের Node | 2 ও 3 |
 | Siblings | একই Parent-এর Child | 2 ও 3 |
@@ -1323,113 +1106,41 @@ flowchart TD
 | Ancestor | Parent, Grandparent ইত্যাদি | 1 হলো 4-এর Ancestor |
 | Descendant | কোনো Node-এর নিচের Node | 4 হলো 1-এর Descendant |
 | Degree | কোনো Node-এর Child সংখ্যা | 1-এর Degree = 2 |
-| Depth | Root থেকে কোনো Node পর্যন্ত Edge সংখ্যা | 4-এর Depth = 2 |
-| Height | কোনো Node থেকে সবচেয়ে দূরের Leaf পর্যন্ত Edge সংখ্যা | 1-এর Height = 2 |
+| Depth | Root থেকে Node পর্যন্ত Edge সংখ্যা | 4-এর Depth = 2 |
+| Height | Node থেকে সবচেয়ে দূরের Leaf পর্যন্ত Edge সংখ্যা | Root-এর Height = 2 |
 | Subtree | একটি Node এবং তার সব Descendant | 2-কে Root ধরে Subtree |
 
-**মনে রাখবে:** এখানে Leaf-এর Height 0 এবং Root-এর Depth 0 ধরা হয়েছে।
+**মনে রাখবে:** এই Guide-এ Root-এর Depth 0 এবং Leaf-এর Height 0 ধরা হয়েছে।
 
-## ১.২ গুরুত্বপূর্ণ Properties
+### Tree-এর Properties
 
 যদি Tree-তে `N` সংখ্যক Node থাকে:
 
 - মোট Edge হবে `N - 1`।
-- যেকোনো দুইটি Node-এর মধ্যে ঠিক একটি Unique Path থাকে।
+- যেকোনো দুইটি Node-এর মধ্যে একটি Unique Path থাকে।
 - Tree Connected এবং এতে কোনো Cycle থাকে না।
 - Root ছাড়া প্রত্যেক Node-এর একটি Parent থাকে।
 
-## ১.৩ কীভাবে চিন্তা করবে?
+## ২. Tree Traversal
 
-কোনো Tree Problem দেখলে প্রথমে চিন্তা করবে:
+Tree-এর প্রতিটি Node-কে নির্দিষ্ট Order অনুযায়ী Visit করাকে Tree Traversal বলে।
 
-1. Root Node কোনটি?
-2. কোন Node কার Parent এবং Child?
-3. Leaf Node কোনগুলো?
-4. Tree-এর Height এবং Depth কত?
-5. তোমাকে Search, Insert, Delete নাকি Traversal করতে হবে?
+দুইটি প্রধান পদ্ধতি:
 
----
+- **DFS:** একটি Branch যতদূর সম্ভব Explore করে, তারপর Backtracking করে।
+- **BFS:** Level by Level Node Visit করে।
 
-# ২. Tree Traversal
+### DFS-এর তিনটি পদ্ধতি
 
-## ২.১ Tree Traversal কী?
+| Traversal | Order | Output |
+|---|---|---|
+| Preorder | Root → Left → Right | 1 2 4 5 3 6 7 |
+| Inorder | Left → Root → Right | 4 2 5 1 6 3 7 |
+| Postorder | Left → Right → Root | 4 5 2 6 7 3 1 |
 
-Tree-এর প্রতিটি Node-কে একটি নির্দিষ্ট Order অনুযায়ী Visit করাকে Tree Traversal বলে।
+### BFS — Level Order
 
-Tree Traversal মূলত দুই ধরনের:
-
-1. DFS (Depth First Search)
-2. BFS (Breadth First Search)
-
-## ২.২ DFS Traversal
-
-DFS একটি Branch যতদূর সম্ভব Explore করে, তারপর Backtracking করে অন্য Branch-এ যায়।
-
-DFS-এর তিনটি গুরুত্বপূর্ণ পদ্ধতি রয়েছে।
-
-### A. Preorder Traversal
-
-**Order: Root → Left → Right**
-
-কাজের ধাপ:
-
-1. প্রথমে Root Visit করবে।
-2. এরপর Left Subtree Traverse করবে।
-3. সবশেষে Right Subtree Traverse করবে।
-
-Example:
-
-```text
-       1
-      / \
-     2   3
-    / \ / \
-   4  5 6  7
-```
-
-Output:
-
-```text
-1 2 4 5 3 6 7
-```
-
-### B. Inorder Traversal
-
-**Order: Left → Root → Right**
-
-কাজের ধাপ:
-
-1. প্রথমে Left Subtree Traverse করবে।
-2. এরপর Root Visit করবে।
-3. সবশেষে Right Subtree Traverse করবে।
-
-Output:
-
-```text
-4 2 5 1 6 3 7
-```
-
-### C. Postorder Traversal
-
-**Order: Left → Right → Root**
-
-কাজের ধাপ:
-
-1. প্রথমে Left Subtree Traverse করবে।
-2. এরপর Right Subtree Traverse করবে।
-3. সবশেষে Root Visit করবে।
-
-Output:
-
-```text
-4 5 2 6 7 3 1
-```
-
-## ২.৩ BFS বা Level Order Traversal
-
-BFS Tree-এর প্রতিটি Level একে একে Visit করে।
-
-এখানে **Queue (FIFO)** ব্যবহার করা হয়।
+BFS প্রতিটি Level একে একে Visit করে এবং এখানে Queue (FIFO) ব্যবহার করা হয়।
 
 Output:
 
@@ -1437,103 +1148,28 @@ Output:
 1 2 3 4 5 6 7
 ```
 
-কাজের ধাপ:
+### DFS এবং BFS-এর পার্থক্য
 
-1. Root-কে Queue-তে Insert করবে।
-2. Queue-এর Front থেকে Node বের করবে।
-3. Node-টিকে Visit করবে।
-4. তার Left এবং Right Child থাকলে Queue-তে Insert করবে।
-5. Queue Empty না হওয়া পর্যন্ত একই কাজ করবে।
-
-## ২.৪ BFS এবং DFS-এর পার্থক্য
-
-| Parameters | BFS | DFS |
+| বিষয় | DFS | BFS |
 |---|---|---|
-| Full Form | Breadth First Search | Depth First Search |
-| Data Structure | Queue | Stack অথবা Recursion |
-| Approach | FIFO | LIFO |
-| Traversal | Level by Level | Branch by Branch |
-| Shortest Path | Unweighted Graph-এ Shortest Path বের করতে পারে | সাধারণভাবে Shortest Path নিশ্চিত করে না |
-| Suitable For | কাছের Node আগে Explore করা | গভীরভাবে Branch Explore করা |
-| Applications | Level Order, Unweighted Shortest Path | Cycle Detection, Topological Sort, Tree Traversal |
+| Full Form | Depth First Search | Breadth First Search |
+| Data Structure | Stack অথবা Recursion | Queue |
+| Approach | Branch by Branch | Level by Level |
+| Principle | LIFO | FIFO |
+| Application | Tree Traversal, Cycle Detection | Level Order, Unweighted Shortest Path |
 
-**মনে রাখবে:** BFS Queue ব্যবহার করে এবং DFS Stack অথবা Recursion ব্যবহার করে।
+**মনে রাখবে:** DFS-এ Stack/Recursion এবং BFS-এ Queue ব্যবহার করা হয়।
 
----
+## ৩. Binary Tree
 
-# ৩. Binary Tree
-
-## ৩.১ Binary Tree কী?
-
-Binary Tree হলো এমন একটি Tree যেখানে প্রতিটি Node সর্বোচ্চ দুইটি Child রাখতে পারে।
-
-দুইটি Child হলো:
+Binary Tree হলো এমন একটি Tree যেখানে প্রতিটি Node সর্বোচ্চ দুইটি Child রাখতে পারে:
 
 1. Left Child
 2. Right Child
 
-একটি Node-এর হতে পারে:
+একটি Node-এর কোনো Child না-ও থাকতে পারে, শুধু Left বা Right Child থাকতে পারে, অথবা উভয় Child থাকতে পারে।
 
-- কোনো Child নেই।
-- শুধু Left Child আছে।
-- শুধু Right Child আছে।
-- Left এবং Right উভয় Child আছে।
-
-Example:
-
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    A --> C((30))
-    B --> D((40))
-    B --> E((50))
-    C --> F((60))
-```
-
-এখানে:
-
-- 10 হলো Root।
-- 20 এবং 30 হলো 10-এর Child।
-- 40 এবং 50 হলো 20-এর Child।
-- 60 হলো 30-এর Left Child।
-
-## ৩.২ C++-এ Binary Tree তৈরি
-
-```cpp
-struct Node {
-    int data;
-    Node* left;
-    Node* right;
-
-    Node(int value) {
-        data = value;
-        left = nullptr;
-        right = nullptr;
-    }
-};
-
-int main() {
-    Node* root = new Node(10);
-
-    root->left = new Node(20);
-    root->right = new Node(30);
-
-    root->left->left = new Node(40);
-    root->left->right = new Node(50);
-
-    root->right->left = new Node(60);
-
-    return 0;
-}
-```
-
-এখানে প্রতিটি Node-এর মধ্যে তিনটি জিনিস রয়েছে:
-
-- `data` — Node-এর Value।
-- `left` — Left Child-এর Address।
-- `right` — Right Child-এর Address।
-
-## ৩.৩ গুরুত্বপূর্ণ Properties
+### Properties
 
 Root-এর Level 0 ধরে:
 
@@ -1543,195 +1179,74 @@ Root-এর Level 0 ধরে:
 
 **মনে রাখবে:** প্রত্যেক BST একটি Binary Tree, কিন্তু প্রত্যেক Binary Tree একটি BST নয়।
 
----
+## ৪. Structural Types of Binary Tree
 
-# ৪. Full Binary Tree
+এই তিনটি Concept মূলত Tree-এর Structure এবং Child-এর অবস্থান বোঝায়।
 
-## ৪.১ Full Binary Tree কী?
+### A. Full Binary Tree
 
-Full Binary Tree হলো এমন একটি Binary Tree যেখানে প্রতিটি Node-এর:
+Full Binary Tree-তে প্রতিটি Node-এর হয় ০টি, নয়তো ঠিক ২টি Child থাকবে। কোনো Node-এর একটি মাত্র Child থাকতে পারবে না।
 
-- ঠিক ২টি Child থাকবে, অথবা
-- ০টি Child থাকবে।
-
-কোনো Node-এর ঠিক ১টি Child থাকতে পারবে না।
-
-## ৪.২ Example
-
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-    B --> E((5))
-    C --> F((6))
-    C --> G((7))
-```
-
-এটি Full Binary Tree কারণ:
-
-- Node 1-এর দুইটি Child।
-- Node 2-এর দুইটি Child।
-- Node 3-এর দুইটি Child।
-- Node 4, 5, 6, 7-এর কোনো Child নেই।
-
-## ৪.৩ Invalid Example
-
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-```
-
-এটি Full Binary Tree নয়। কারণ Node 2-এর মাত্র একটি Child রয়েছে।
-
-## ৪.৪ গুরুত্বপূর্ণ Formula
-
-ধরি:
-
-- `I` = Internal Node-এর সংখ্যা।
-- `L` = Leaf Node-এর সংখ্যা।
-- `N` = মোট Node-এর সংখ্যা।
-
-তাহলে:
+Formula:
 
 ```text
 L = I + 1
 N = 2I + 1
 ```
 
-Example:
+এখানে:
+- `I` = Internal Node-এর সংখ্যা
+- `L` = Leaf Node-এর সংখ্যা
+- `N` = মোট Node-এর সংখ্যা
 
-যদি Internal Node 3টি হয়:
+### B. Perfect Binary Tree
 
-```text
-L = 3 + 1 = 4
-N = 3 + 4 = 7
-```
-
-**মনে রাখবে:** Full Binary Tree-তে Internal Node-এর ঠিক দুইটি Child থাকতে হবে।
-
----
-
-# ৫. Perfect Binary Tree
-
-## ৫.১ Perfect Binary Tree কী?
-
-Perfect Binary Tree হলো এমন একটি Binary Tree যেখানে:
+Perfect Binary Tree-তে:
 
 1. প্রতিটি Internal Node-এর ঠিক দুইটি Child থাকবে।
 2. সব Leaf Node একই Level-এ থাকবে।
 3. প্রতিটি Level সম্পূর্ণ Filled থাকবে।
 
-## ৫.২ Example
-
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-    B --> E((5))
-    C --> F((6))
-    C --> G((7))
-```
-
-এটি Perfect Binary Tree কারণ:
-
-- প্রত্যেক Internal Node-এর দুইটি Child আছে।
-- সব Leaf Node একই Level-এ রয়েছে।
-- কোনো Level অসম্পূর্ণ নয়।
-
-## ৫.৩ Formula
-
-Height `H` হলে:
-
-মোট Node:
+Formula:
 
 ```text
-N = 2^(H+1) - 1
+Total Node:     N = 2^(H+1) - 1
+Leaf Node:      L = 2^H
+Internal Node:  I = 2^H - 1
 ```
 
-Leaf Node:
+### C. Complete Binary Tree
 
-```text
-L = 2^H
-```
-
-Internal Node:
-
-```text
-I = 2^H - 1
-```
-
-Example:
-
-Height 2 হলে:
-
-```text
-N = 2^(2+1) - 1
-N = 8 - 1
-N = 7
-```
-
-## ৫.৪ Full এবং Perfect Binary Tree-এর পার্থক্য
-
-| Full Binary Tree | Perfect Binary Tree |
-|---|---|
-| প্রতিটি Node-এর ০ অথবা ২টি Child থাকবে। | প্রতিটি Internal Node-এর ২টি Child থাকবে। |
-| Leaf Node ভিন্ন Level-এ থাকতে পারে। | সব Leaf একই Level-এ থাকবে। |
-| সব Full Tree Perfect নয়। | প্রত্যেক Perfect Tree Full। |
-
-**মনে রাখবে:**
-
-Perfect Binary Tree = Full Binary Tree + সব Leaf একই Level-এ।
-
----
-
-# ৬. Complete Binary Tree
-
-## ৬.১ Complete Binary Tree কী?
-
-Complete Binary Tree হলো এমন একটি Binary Tree যেখানে:
+Complete Binary Tree-তে:
 
 1. শেষ Level ছাড়া অন্য সব Level সম্পূর্ণ Filled থাকবে।
 2. শেষ Level-এর Node-গুলো Left থেকে Right দিকে Filled হবে।
-3. শেষ Level-এ বাম পাশে কোনো Position খালি রেখে ডান পাশে Node রাখা যাবে না।
+3. বাম পাশের Position খালি রেখে ডান পাশে Node রাখা যাবে না।
 
-## ৬.২ Example
+### Full, Perfect এবং Complete-এর পার্থক্য
 
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-    B --> E((5))
-    C --> F((6))
-```
+| বিষয় | Full | Perfect | Complete |
+|---|---|---|---|
+| Main Rule | ০ অথবা ২টি Child | সব Level Filled | শেষ Level Left থেকে Right Filled |
+| একটি Child থাকতে পারবে? | না | না | কিছু ক্ষেত্রে পারে |
+| সব Leaf একই Level? | আবশ্যক নয় | হ্যাঁ | আবশ্যক নয় |
+| সব Level Filled? | আবশ্যক নয় | হ্যাঁ | শেষ Level ছাড়া |
+| মূল বিষয় | Child Count | Level Completion | Position of Nodes |
 
-এটি Complete Binary Tree কারণ:
+**Relationship:**
+- প্রত্যেক Perfect Tree হলো Full।
+- প্রত্যেক Perfect Tree হলো Complete।
+- প্রত্যেক Full Tree Perfect নয়।
+- প্রত্যেক Complete Tree Full নয়।
 
-- প্রথম দুইটি Level সম্পূর্ণ Filled।
-- শেষ Level বাম দিক থেকে Filled হয়েছে।
-- কোনো Missing Position নেই।
+**সহজে মনে রাখবে:**
+- Full = ০ অথবা ২টি Child।
+- Perfect = সব Level Filled।
+- Complete = শেষ Level বাম থেকে ডানে Filled।
 
-## ৬.৩ Invalid Example
+### Complete Binary Tree-এর Array Representation
 
-```mermaid
-flowchart TD
-    A((1)) --> B((2))
-    A --> C((3))
-    B --> D((4))
-    C --> G((7))
-```
-
-এটি Complete Binary Tree নয়। কারণ শেষ Level-এ বাম দিকের Position খালি রেখে ডান পাশে Node রাখা হয়েছে।
-
-## ৬.৪ Array Representation
-
-Complete Binary Tree-কে Array দিয়ে Efficiently Store করা যায়।
-
-যদি Array Index 0 থেকে শুরু হয়:
+0-based Index হলে:
 
 ```text
 Left Child  = 2 * i + 1
@@ -1739,458 +1254,80 @@ Right Child = 2 * i + 2
 Parent      = (i - 1) / 2
 ```
 
-Example:
+Complete Binary Tree ব্যবহার হয় Binary Heap, Priority Queue, Heap Sort, Dijkstra's Algorithm এবং Prim's Algorithm-এ।
 
-```text
-        1
-       / \
-      2   3
-     / \  /
-    4  5 6
-```
-
-Array:
-
-```text
-[1, 2, 3, 4, 5, 6]
-```
-
-Node 2-এর Index 1।
-
-```text
-Left Child  = 2 * 1 + 1 = 3 → 4
-Right Child = 2 * 1 + 2 = 4 → 5
-Parent      = (1 - 1) / 2 = 0 → 1
-```
-
-## ৬.৫ কোথায় ব্যবহার হয়?
-
-Complete Binary Tree ব্যবহার করা হয়:
-
-- Binary Heap।
-- Priority Queue।
-- Heap Sort।
-- Dijkstra's Algorithm।
-- Prim's Algorithm।
-
-**মনে রাখবে:** Complete Binary Tree-এর শেষ Level বাম থেকে ডানে Filled হয়।
-
----
-
-# ৭. Balanced Binary Tree
-
-## ৭.১ Balanced Binary Tree কী?
+## ৫. Balanced Binary Tree
 
 একটি Binary Tree-কে Height-Balanced বলা হয় যদি প্রত্যেক Node-এর Left এবং Right Subtree-এর Height-এর পার্থক্য সর্বোচ্চ 1 হয়।
 
-Formula:
-
 ```text
 Balance Factor = Height(Left Subtree) - Height(Right Subtree)
-```
 
-Balanced হওয়ার শর্ত:
-
-```text
 -1 <= Balance Factor <= 1
 ```
 
-## ৭.২ Balanced Example
+Balanced Tree-এর Height সাধারণত `O(log N)`-এর মধ্যে থাকে। অন্যদিকে Skewed Tree-এর Height `O(N)` পর্যন্ত হতে পারে।
 
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    A --> C((30))
-    B --> D((40))
-    B --> E((50))
-    C --> F((60))
-```
+**মনে রাখবে:** Balanced Tree মানে দেখতে দুই পাশ সমান হওয়া নয়; প্রতিটি Node-এর Subtree Height-এর পার্থক্য সর্বোচ্চ 1 হতে হবে।
 
-এখানে প্রতিটি Node-এর Left এবং Right Subtree-এর Height-এর পার্থক্য সর্বোচ্চ 1।
+## ৬. Binary Search Tree (BST)
 
-## ৭.৩ Unbalanced Example
-
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    B --> C((30))
-    C --> D((40))
-    D --> E((50))
-```
-
-এটি একটি Skewed Tree। এখানে Height বেশি হয়ে গেছে, তাই এটি Balanced নয়।
-
-## ৭.৪ কেন Balanced Tree দরকার?
-
-ধরো, তোমাকে একটি Tree-তে কোনো Value Search করতে হবে।
-
-Tree Balanced হলে Height প্রায় `log N` হয়।
-
-তাই Search-এর সময়:
-
-```text
-O(log N)
-```
-
-কিন্তু Tree Skewed হলে Height `N` পর্যন্ত হতে পারে।
-
-তখন Search-এর সময়:
-
-```text
-O(N)
-```
-
-Balanced Tree Height ছোট রাখে, ফলে Searching, Insertion এবং Deletion Efficient হয়।
-
-**মনে রাখবে:** Balanced Tree মানে দেখতে দুই পাশ সমান হওয়া নয়। প্রতিটি Node-এর Subtree Height-এর পার্থক্য সর্বোচ্চ 1 হওয়াই এখানে শর্ত।
-
----
-
-# ৮. Binary Search Tree (BST)
-
-## ৮.১ BST কী?
-
-Binary Search Tree হলো একটি বিশেষ ধরনের Binary Tree যেখানে প্রতিটি Node-এর Value একটি নির্দিষ্ট Ordering Rule মেনে চলে।
-
-প্রতিটি Node-এর জন্য:
+BST হলো একটি বিশেষ Binary Tree, যেখানে প্রতিটি Node-এর Value নির্দিষ্ট Ordering Rule মেনে চলে।
 
 - Left Subtree-এর সব Value ছোট হবে।
 - Right Subtree-এর সব Value বড় হবে।
-- Left এবং Right Subtree-ও একই BST Rule মেনে চলবে।
+- দুই Subtree-ও একই Rule মেনে চলবে।
 
 এই Guide-এ Duplicate Value Allow করা হয়নি।
 
-## ৮.২ Example
+### BST-তে Inorder কেন Sorted Output দেয়?
 
-নিচের Value-গুলো Insert করব:
-
-```text
-50, 30, 70, 20, 40, 60, 80
-```
-
-BST:
-
-```mermaid
-flowchart TD
-    A((50)) --> B((30))
-    A --> C((70))
-    B --> D((20))
-    B --> E((40))
-    C --> F((60))
-    C --> G((80))
-```
-
-## ৮.৩ BST-তে Insertion কীভাবে কাজ করে?
-
-ধরো Insert করতে হবে:
-
-```text
-50, 30, 70, 20
-```
-
-**Step 1:** 50 Insert করব।
-
-Tree Empty, তাই 50 হবে Root।
-
-**Step 2:** 30 Insert করব।
-
-```text
-30 < 50
-```
-
-তাই 50-এর Left Side-এ যাবে।
-
-**Step 3:** 70 Insert করব।
-
-```text
-70 > 50
-```
-
-তাই 50-এর Right Side-এ যাবে।
-
-**Step 4:** 20 Insert করব।
-
-```text
-20 < 50
-20 < 30
-```
-
-তাই 20, Node 30-এর Left Child হবে।
-
-## ৮.৪ BST-এর C++ Implementation
-
-```cpp
-#include <bits/stdc++.h>
-using namespace std;
-
-struct Node {
-    int data;
-    Node* left;
-    Node* right;
-
-    Node(int value) {
-        data = value;
-        left = right = nullptr;
-    }
-};
-
-// Insert
-Node* insert(Node* root, int value) {
-    if (root == nullptr) {
-        return new Node(value);
-    }
-
-    if (value < root->data) {
-        root->left = insert(root->left, value);
-    }
-    else if (value > root->data) {
-        root->right = insert(root->right, value);
-    }
-
-    return root;
-}
-
-// Search
-bool search(Node* root, int key) {
-    if (root == nullptr) {
-        return false;
-    }
-
-    if (root->data == key) {
-        return true;
-    }
-
-    if (key < root->data) {
-        return search(root->left, key);
-    }
-
-    return search(root->right, key);
-}
-
-// Inorder
-void inorder(Node* root) {
-    if (root == nullptr) return;
-
-    inorder(root->left);
-    cout << root->data << " ";
-    inorder(root->right);
-}
-
-int main() {
-    Node* root = nullptr;
-
-    vector<int> values = {50, 30, 70, 20, 40, 60, 80};
-
-    for (int value : values) {
-        root = insert(root, value);
-    }
-
-    cout << "Inorder: ";
-    inorder(root);
-
-    cout << "\nSearch 40: ";
-    cout << (search(root, 40) ? "Found" : "Not Found");
-
-    return 0;
-}
-```
-
-Output:
-
-```text
-Inorder: 20 30 40 50 60 70 80
-Search 40: Found
-```
-
-## ৮.৫ BST-তে Inorder কেন Sorted Output দেয়?
-
-Inorder-এর Order:
-
-```text
-Left → Root → Right
-```
-
-BST-এর Rule:
+BST Rule:
 
 ```text
 Left < Root < Right
 ```
 
-তাই প্রথমে ছোট Value, তারপর Root, এরপর বড় Value পাওয়া যায়।
+Inorder Traversal:
 
-ফলে Inorder Traversal করলে সব Value Ascending Order-এ পাওয়া যায়।
+```text
+Left → Root → Right
+```
 
-## ৮.৬ BST-এর Time Complexity
+তাই Inorder Traversal করলে Value-গুলো Ascending Order-এ পাওয়া যায়।
 
-| Operation | Complexity |
-|---|---|
-| Best Case Search | O(1) |
-| Average Case | O(log N), Tree মোটামুটি Balanced হলে |
-| Worst Case | O(N), Tree Skewed হলে |
+### BST Complexity
 
-**মনে রাখবে:** Normal BST নিজে থেকে Balanced থাকে না।
+| Operation | Average Case | Worst Case |
+|---|---|---|
+| Search | O(log N) | O(N) |
+| Insertion | O(log N) | O(N) |
+| Deletion | O(log N) | O(N) |
 
----
+Normal BST নিজে থেকে Balanced থাকে না। Tree Skewed হয়ে গেলে Operation-এর Complexity `O(N)` হতে পারে।
 
-# ৯. AVL Tree
+## ৭. AVL Tree
 
-## ৯.১ AVL Tree কী?
-
-AVL Tree হলো একটি **Self-Balancing Binary Search Tree**।
-
-এটি BST-এর সব Ordering Rule মেনে চলে। পাশাপাশি প্রতিটি Node-এর Balance Factor নিয়ন্ত্রণ করে।
-
-Formula:
+AVL Tree হলো একটি Self-Balancing Binary Search Tree। এটি BST-এর Ordering Rule মেনে চলে এবং Balance Factor নিয়ন্ত্রণ করে।
 
 ```text
 Balance Factor = Height(Left) - Height(Right)
+
+Allowed: -1, 0, +1
 ```
 
-Allowed Balance Factor:
+কোনো Node Unbalanced হলে Rotation ব্যবহার করে Tree আবার Balance করা হয়।
 
-```text
--1, 0, +1
-```
+### AVL-এর চারটি Rotation
 
-যদি Insertion বা Deletion-এর কারণে কোনো Node Unbalanced হয়ে যায়, AVL Tree Rotation ব্যবহার করে আবার Balance করে।
-
-## ৯.২ কেন AVL Tree প্রয়োজন?
-
-Normal BST Skewed হয়ে যেতে পারে।
-
-ধরো Insert করলে:
-
-```text
-10, 20, 30, 40, 50
-```
-
-Normal BST:
-
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    B --> C((30))
-    C --> D((40))
-    D --> E((50))
-```
-
-এখানে Searching-এর Complexity `O(N)` পর্যন্ত হতে পারে।
-
-AVL Tree Automatic Rotation করে Height ছোট রাখে, তাই Search, Insert এবং Delete-এর Complexity `O(log N)` থাকে।
-
-## ৯.৩ AVL Tree-এর চার ধরনের Rotation
-
-AVL Tree-তে চার ধরনের Imbalance হতে পারে:
-
-1. LL — Left Left
-2. RR — Right Right
-3. LR — Left Right
-4. RL — Right Left
-
-### A. LL Case — Right Rotation
-
-যখন কোনো Node-এর Left Child-এর Left Subtree-তে নতুন Value Insert হয় এবং Tree Unbalanced হয়।
-
-Before:
-
-```mermaid
-flowchart TD
-    A((30)) --> B((20))
-    B --> C((10))
-```
-
-Solution: Right Rotation।
-
-After:
-
-```mermaid
-flowchart TD
-    A((20)) --> B((10))
-    A --> C((30))
-```
-
-### B. RR Case — Left Rotation
-
-যখন কোনো Node-এর Right Child-এর Right Subtree-তে নতুন Value Insert হয়।
-
-Before:
-
-```mermaid
-flowchart TD
-    A((10)) --> B((20))
-    B --> C((30))
-```
-
-Solution: Left Rotation।
-
-After:
-
-```mermaid
-flowchart TD
-    A((20)) --> B((10))
-    A --> C((30))
-```
-
-### C. LR Case — Left Rotation + Right Rotation
-
-যখন কোনো Node-এর Left Child-এর Right Subtree-তে নতুন Value Insert হয়।
-
-Before:
-
-```mermaid
-flowchart TD
-    A((30)) --> B((10))
-    B --> C((20))
-```
-
-Solution:
-
-1. প্রথমে Left Child-এর উপর Left Rotation।
-2. এরপর Unbalanced Node-এর উপর Right Rotation।
-
-After:
-
-```mermaid
-flowchart TD
-    A((20)) --> B((10))
-    A --> C((30))
-```
-
-### D. RL Case — Right Rotation + Left Rotation
-
-যখন কোনো Node-এর Right Child-এর Left Subtree-তে নতুন Value Insert হয়।
-
-Before:
-
-```mermaid
-flowchart TD
-    A((10)) --> B((30))
-    B --> C((20))
-```
-
-Solution:
-
-1. প্রথমে Right Child-এর উপর Right Rotation।
-2. এরপর Unbalanced Node-এর উপর Left Rotation।
-
-After:
-
-```mermaid
-flowchart TD
-    A((20)) --> B((10))
-    A --> C((30))
-```
-
-## ৯.৪ কোন Case-এ কোন Rotation হবে?
-
-| Case | কোথায় Insertion হয়েছে | Rotation |
+| Case | Insertion কোথায় হয়েছে | Rotation |
 |---|---|---|
 | LL | Left Child-এর Left Subtree | Right Rotation |
 | RR | Right Child-এর Right Subtree | Left Rotation |
 | LR | Left Child-এর Right Subtree | Left তারপর Right |
 | RL | Right Child-এর Left Subtree | Right তারপর Left |
 
-সহজে মনে রাখার উপায়:
+সহজে মনে রাখবে:
 
 ```text
 LL → Right
@@ -2199,19 +1336,7 @@ LR → Left + Right
 RL → Right + Left
 ```
 
-## ৯.৫ AVL Tree-এর C++ Implementation
-
-উপরের English section-এ সম্পূর্ণ AVL Insertion Code দেওয়া হয়েছে। একই Code ব্যবহার করে LL, RR, LR এবং RL Rotation অনুশীলন করবে।
-
-বিশেষভাবে বুঝবে:
-
-- `getHeight()` কীভাবে Height বের করে।
-- `getBalance()` কীভাবে Balance Factor বের করে।
-- `leftRotate()` কীভাবে Left Rotation করে।
-- `rightRotate()` কীভাবে Right Rotation করে।
-- `insert()` কীভাবে BST Insertion-এর পরে Balance ঠিক করে।
-
-## ৯.৬ AVL Tree-এর Complexity
+### AVL Complexity
 
 | Operation | Time Complexity |
 |---|---|
@@ -2220,23 +1345,21 @@ RL → Right + Left
 | Deletion | O(log N) |
 | Rotation | O(1) |
 
-**মনে রাখবে:** AVL Tree হলো BST-এর উন্নত সংস্করণ, যা নিজে থেকে Balance বজায় রাখে।
+উপরের English section-এ AVL Insertion-এর সম্পূর্ণ C++ Implementation দেওয়া হয়েছে। বাংলা অংশের পাশাপাশি সেই Code দেখে `getHeight()`, `getBalance()`, `leftRotate()`, `rightRotate()` এবং `insert()` বুঝে অনুশীলন করবে।
 
----
+## ৮. সব Tree Concept-এর পার্থক্য
 
-# ১০. সব Tree-এর মধ্যে পার্থক্য
-
-| Tree Type | Main Rule | বিশেষ বৈশিষ্ট্য |
+| Concept | কী বোঝায়? | Main Rule |
 |---|---|---|
-| Binary Tree | সর্বোচ্চ ২টি Child | Ordering Rule নেই |
-| Full Binary Tree | ০ অথবা ২টি Child | কোনো Node-এর একটি Child নেই |
-| Perfect Binary Tree | সব Level সম্পূর্ণ Filled | সব Leaf একই Level-এ |
-| Complete Binary Tree | শেষ Level Left থেকে Right Filled | Binary Heap-এ ব্যবহার হয় |
-| Balanced Binary Tree | Height Difference সর্বোচ্চ ১ | Height ছোট রাখে |
-| Binary Search Tree | Left < Root < Right | Inorder Sorted Output দেয় |
-| AVL Tree | BST + Balance Factor | Self-Balancing BST |
+| Binary Tree | Child-এর সর্বোচ্চ সংখ্যা | সর্বোচ্চ ২টি Child |
+| Full | Child-এর সংখ্যা | ০ অথবা ২টি Child |
+| Perfect | Level-এর অবস্থা | সব Level Filled |
+| Complete | Node-এর Position | শেষ Level Left থেকে Right Filled |
+| Balanced | Height-এর পার্থক্য | প্রতিটি Node-এ পার্থক্য সর্বোচ্চ ১ |
+| BST | Value Ordering | Left < Root < Right |
+| AVL | Ordering + Balancing | BST + Balance Factor |
 
-# ১১. Interview-এর জন্য গুরুত্বপূর্ণ প্রশ্ন
+## ৯. Interview Questions
 
 1. Tree Data Structure কী?
 2. Tree এবং Graph-এর মধ্যে পার্থক্য কী?
@@ -2249,19 +1372,17 @@ RL → Right + Left
 9. Binary Tree কী?
 10. Full এবং Perfect Binary Tree-এর পার্থক্য কী?
 11. Perfect এবং Complete Binary Tree-এর পার্থক্য কী?
-12. Balanced Binary Tree কী?
-13. Binary Search Tree কী?
-14. BST-এর Inorder Traversal Sorted Output দেয় কেন?
-15. BST Skewed হয়ে গেলে কী সমস্যা হয়?
-16. AVL Tree কী?
-17. Balance Factor কী?
-18. LL, RR, LR এবং RL Rotation কী?
-19. AVL Tree-তে Rotation প্রয়োজন কেন?
+12. Complete Binary Tree কি Heap-এর জন্য উপযোগী?
+13. Balanced Binary Tree কী?
+14. BST কী?
+15. BST-এর Inorder Sorted Output দেয় কেন?
+16. BST Skewed হয়ে গেলে কী সমস্যা হয়?
+17. AVL Tree কী?
+18. Balance Factor কী?
+19. LL, RR, LR এবং RL Rotation কী?
 20. BST এবং AVL-এর Time Complexity কত?
 
-# ১২. Practice Problems
-
-নিচের Order অনুযায়ী Practice করবে:
+## ১০. Practice Problems
 
 | Level | Problem |
 |---|---|
@@ -2284,26 +1405,35 @@ RL → Right + Left
 | Advanced | AVL Insertion |
 | Advanced | চার ধরনের AVL Rotation |
 
-# ১৩. Recommended Learning Order
+## ১১. Recommended Learning Order
 
 ```text
-1. Tree Data Structure
-       ↓
-2. Tree Terminology
-       ↓
-3. Tree Traversal
-       ↓
+1. Tree Fundamentals
+        ↓
+2. Tree Terminology and Properties
+        ↓
+3. Tree Traversal (DFS and BFS)
+        ↓
 4. Binary Tree
-       ↓
-5. Full Binary Tree
-       ↓
-6. Perfect Binary Tree
-       ↓
-7. Complete Binary Tree
-       ↓
-8. Balanced Binary Tree
-       ↓
-9. Binary Search Tree
-       ↓
-10. AVL Tree
+        ↓
+5. Full, Perfect and Complete Binary Tree
+        ↓
+6. Balanced Binary Tree
+        ↓
+7. Binary Search Tree
+        ↓
+8. AVL Tree and Rotations
+        ↓
+9. Interview Questions and Practice
 ```
+
+### শেখার লক্ষ্য
+
+পরবর্তী Topic-এ যাওয়ার আগে নিশ্চিত হবে যে তুমি:
+
+1. Concept নিজের ভাষায় Explain করতে পারো।
+2. Tree Structure Draw করতে পারো।
+3. Related Concept-গুলোর Difference বুঝিয়ে বলতে পারো।
+4. Sample Input দিয়ে Dry Run করতে পারো।
+5. C++-এ Basic Operation Implement করতে পারো।
+6. Time এবং Space Complexity Explain করতে পারো।
