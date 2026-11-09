@@ -2,7 +2,10 @@
 
 ## What is a Binary Search Tree?
 
-A **Binary Search Tree (BST)** is a binary tree used to store data in a way that makes **searching, insertion, and deletion** efficient.
+A Binary Search Tree (BST-preorder(l-Root-R)) is a type of binary tree data structure in which each node contains a unique key and satisfies a specific ordering property:
+
+- All nodes in the left subtree of a node contain values strictly less than the node’s value.
+- All nodes in the right subtree of a node contain values strictly greater than the node’s value.
 
 A BST follows a specific ordering rule:
 
