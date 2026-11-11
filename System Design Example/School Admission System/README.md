@@ -686,58 +686,93 @@ Based on the above analysis, the proposed database contains 12 core tables.
 | Audit | admission_status_histories | Admission status transitions |
 | Audit | audit_logs | Administrative activities |
 
-
 ### 7.2.1 Database Tables
 
 The proposed core schema contains 12 tables.
 
-| Module | Table | Responsibility |
-|---|---|---|
-| Organization | schools | School information |
-| Academic | academic_years | Academic sessions |
-| Academic | classes | Class information |
-| Academic | class_shifts | Shift information |
-| Academic | class_offerings | Seat capacity for a specific class and shift |
-| Student | students | Student information |
-| Admission | admission_applications | Admission requests |
-| Admission | admission_holds | Temporary seat reservations |
-| Payment | payments | Payment attempts and transactions |
-| Payment | payment_events | Payment gateway event history |
-| Audit | admission_status_histories | Admission status changes |
-| Audit | audit_logs | Administrative activity history |
+| **Module**   | **Table**                  | **Responsibility**                           |
+| ------------ | -------------------------- | -------------------------------------------- |
+| Organization | schools                    | School information                           |
+| Academic     | academic_years             | Academic sessions                            |
+| Academic     | classes                    | Class information                            |
+| Academic     | class_shifts               | Shift information                            |
+| Academic     | class_offerings            | Seat capacity for a specific class and shift |
+| Student      | students                   | Student information                          |
+| Admission    | admission_applications     | Admission requests                           |
+| Admission    | admission_holds            | Temporary seat reservations                  |
+| Payment      | payments                   | Payment attempts and transactions            |
+| Payment      | payment_events             | Payment gateway event history                |
+| Audit        | admission_status_histories | Admission status changes                     |
+| Audit        | audit_logs                 | Administrative activity history              |
+
+
+
+- UUID (Universally Unique Identifier) → Who is this record?
+
+- TIMESTAMPTZ (Timestamp with Time Zone) → When did this happen?
+
+- VARCHAR (Variable Character) → What text should we store?
+
 
 ### 7.2.2 schools
 
+**Database Design Questions**
+
+Before defining the attributes of the `schools` table, ask:
+
+- How do we uniquely identify a school?
+- What information is required when registering a school?
+- Should each school have a unique school code?
+- Can two schools have the same name?
+- Which fields are mandatory?
+- Which fields can be optional?
+- Do we need to store the school's address and contact information?
+- Do we need to track when the school was created or updated?
+
 Stores school information.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| name | VARCHAR(200) | NOT NULL |
-| code | VARCHAR(50) | UNIQUE |
-| address | TEXT | NULL |
-| phone | VARCHAR(20) | NULL |
-| email | VARCHAR(150) | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column** | **Type**     | **Constraint** |
+| ---------- | ------------ | -------------- |
+| id         | UUID         | Primary Key    |
+| name       | VARCHAR(200) | NOT NULL       |
+| code       | VARCHAR(50)  | UNIQUE         |
+| address    | TEXT         | NULL           |
+| phone      | VARCHAR(20)  | NULL           |
+| email      | VARCHAR(150) | NULL           |
+| created_at | TIMESTAMPTZ  | NOT NULL       |
+| updated_at | TIMESTAMPTZ  | NOT NULL       |
 
 ### 7.2.3 academic_years
 
+**Database Design Questions**
+
+Before defining the attributes of the `academic_years` table, ask:
+
+- How do we identify an academic year?
+- Which school does this academic year belong to?
+- What information is required to create an academic year?
+- Should an academic year have a unique name within a school?
+- Do we need to store the start date and end date?
+- Can a school have multiple academic years?
+- Do we need to track whether admission is currently open?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Stores academic sessions.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| school_id | UUID | Foreign Key |
-| name | VARCHAR(50) | NOT NULL |
-| start_date | DATE | NOT NULL |
-| end_date | DATE | NOT NULL |
-| admission_open | BOOLEAN | DEFAULT FALSE |
-| created_at | TIMESTAMPTZ | NOT NULL |
+| **Column**     | **Type**    | **Constraint** |
+| -------------- | ----------- | -------------- |
+| id             | UUID        | Primary Key    |
+| school_id      | UUID        | Foreign Key    |
+| name           | VARCHAR(50) | NOT NULL       |
+| start_date     | DATE        | NOT NULL       |
+| end_date       | DATE        | NOT NULL       |
+| admission_open | BOOLEAN     | DEFAULT FALSE  |
+| created_at     | TIMESTAMPTZ | NOT NULL       |
 
 Unique constraint:
 
-```sql
+```
 UNIQUE (school_id, name)
 ```
 
@@ -745,28 +780,56 @@ Example: 2027 Academic Session.
 
 ### 7.2.4 classes
 
+**Database Design Questions**
+
+Before defining the attributes of the `classes` table, ask:
+
+- How do we identify a class?
+- Which school does this class belong to?
+- What information is required to create a class?
+- Should each class have a unique code?
+- Can two classes have the same name within a school?
+- Do we need to store both class name and class code?
+- Which fields are mandatory?
+- Which fields can be optional?
+- Do we need to track when the class was created?
+
 Stores academic class information.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| school_id | UUID | Foreign Key |
-| name | VARCHAR(100) | NOT NULL |
-| code | VARCHAR(30) | NOT NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
+| **Column** | **Type**     | **Constraint** |
+| ---------- | ------------ | -------------- |
+| id         | UUID         | Primary Key    |
+| school_id  | UUID         | Foreign Key    |
+| name       | VARCHAR(100) | NOT NULL       |
+| code       | VARCHAR(30)  | NOT NULL       |
+| created_at | TIMESTAMPTZ  | NOT NULL       |
 
 Example: Class 6, Class 7, Class 8.
 
 ### 7.2.5 class_shifts
 
+**Database Design Questions**
+
+Before defining the attributes of the `class_shifts` table, ask:
+
+- How do we identify a class shift?
+- Which school does this shift belong to?
+- What information is required to create a shift?
+- Do we need shift names such as Morning, Day, or Evening?
+- Can a school have multiple shifts?
+- Should shift names be unique within a school?
+- Which fields are mandatory?
+- Which fields can be optional?
+- Do we need to track when a shift was created?
+
 Stores available shifts.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| school_id | UUID | Foreign Key |
-| name | VARCHAR(50) | NOT NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
+| **Column** | **Type**    | **Constraint** |
+| ---------- | ----------- | -------------- |
+| id         | UUID        | Primary Key    |
+| school_id  | UUID        | Foreign Key    |
+| name       | VARCHAR(50) | NOT NULL       |
+| created_at | TIMESTAMPTZ | NOT NULL       |
 
 Example:
 
@@ -776,52 +839,83 @@ Example:
 
 ### 7.2.6 class_offerings
 
+**Database Design Questions**
+
+Before defining the attributes of the `class_offerings` table, ask:
+
+- How do we identify a class offering?
+- Which academic year does this offering belong to?
+- Which class and shift are associated with this offering?
+- What information is required to create an offering?
+- Do we need to store the total seat capacity?
+- Can the same class have different shifts?
+- Should the combination of academic year, class, and shift be unique?
+- How do we know whether admission is open for this offering?
+- Can the seat capacity be zero or negative?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Represents a specific class and shift for an academic year.
 
 This table is the seat inventory for admission.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| academic_year_id | UUID | Foreign Key |
-| class_id | UUID | Foreign Key |
-| shift_id | UUID | Foreign Key |
-| total_seats | INTEGER | CHECK > 0 |
-| admission_open | BOOLEAN | DEFAULT TRUE |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column**       | **Type**    | **Constraint** |
+| ---------------- | ----------- | -------------- |
+| id               | UUID        | Primary Key    |
+| academic_year_id | UUID        | Foreign Key    |
+| class_id         | UUID        | Foreign Key    |
+| shift_id         | UUID        | Foreign Key    |
+| total_seats      | INTEGER     | CHECK > 0      |
+| admission_open   | BOOLEAN     | DEFAULT TRUE   |
+| created_at       | TIMESTAMPTZ | NOT NULL       |
+| updated_at       | TIMESTAMPTZ | NOT NULL       |
 
 Unique constraint:
 
-```sql
+```
 UNIQUE (academic_year_id, class_id, shift_id)
 ```
 
 Example:
 
-| Academic Year | Class | Shift | Total Seats |
-|---|---|---|---:|
-| 2027 | Class 6 | Morning | 120 |
-| 2027 | Class 6 | Day | 100 |
-| 2027 | Class 7 | Morning | 100 |
-| 2027 | Class 7 | Day | 80 |
+| **Academic Year** | **Class** | **Shift** | **Total Seats** |
+| ----------------- | --------- | --------- | --------------- |
+| 2027              | Class 6   | Morning   | 120             |
+| 2027              | Class 6   | Day       | 100             |
+| 2027              | Class 7   | Morning   | 100             |
+| 2027              | Class 7   | Day       | 80              |
 
 The system locks this row during seat allocation.
 
 ### 7.2.7 students
 
+**Database Design Questions**
+
+Before defining the attributes of the `students` table, ask:
+
+- How do we identify a student?
+- What information is required for registration?
+- Which information must be unique?
+- Should every student have a unique birth registration number?
+- Do we need to store the student's first name and last name separately?
+- Do we need to store the date of birth?
+- Is gender mandatory or optional?
+- Which fields are mandatory?
+- Which fields can be optional?
+- Do we need to track when the student record was created or updated?
+
 Stores student identity information.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| birth_registration_number | VARCHAR(17) | UNIQUE, NOT NULL |
-| first_name | VARCHAR(100) | NOT NULL |
-| last_name | VARCHAR(100) | NULL |
-| date_of_birth | DATE | NOT NULL |
-| gender | VARCHAR(20) | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column**                | **Type**     | **Constraint**   |
+| ------------------------- | ------------ | ---------------- |
+| id                        | UUID         | Primary Key      |
+| birth_registration_number | VARCHAR(17)  | UNIQUE, NOT NULL |
+| first_name                | VARCHAR(100) | NOT NULL         |
+| last_name                 | VARCHAR(100) | NULL             |
+| date_of_birth             | DATE         | NOT NULL         |
+| gender                    | VARCHAR(20)  | NULL             |
+| created_at                | TIMESTAMPTZ  | NOT NULL         |
+| updated_at                | TIMESTAMPTZ  | NOT NULL         |
 
 **Why VARCHAR(17) instead of BIGINT?**
 
@@ -831,17 +925,33 @@ Using a string preserves leading zeros and avoids numeric formatting issues.
 
 ### 7.2.8 admission_applications
 
+**Database Design Questions**
+
+Before defining the attributes of the `admission_applications` table, ask:
+
+- How do we identify an admission application?
+- Should every application have a unique application number?
+- Which student submitted this application?
+- Which class offering is the student applying for?
+- What information is required when submitting an application?
+- Do we need to store the application submission date?
+- What application statuses do we need to support?
+- Can a student submit multiple applications?
+- How do we track application status changes?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Stores actual admission applications.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| application_number | VARCHAR(50) | UNIQUE |
-| student_id | UUID | Foreign Key |
-| class_offering_id | UUID | Foreign Key |
-| status | VARCHAR(30) | NOT NULL |
-| submitted_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column**         | **Type**    | **Constraint** |
+| ------------------ | ----------- | -------------- |
+| id                 | UUID        | Primary Key    |
+| application_number | VARCHAR(50) | UNIQUE         |
+| student_id         | UUID        | Foreign Key    |
+| class_offering_id  | UUID        | Foreign Key    |
+| status             | VARCHAR(30) | NOT NULL       |
+| submitted_at       | TIMESTAMPTZ | NOT NULL       |
+| updated_at         | TIMESTAMPTZ | NOT NULL       |
 
 Possible statuses:
 
@@ -854,16 +964,32 @@ Possible statuses:
 
 ### 7.2.9 admission_holds
 
+**Database Design Questions**
+
+Before defining the attributes of the `admission_holds` table, ask:
+
+- How do we identify an admission hold?
+- Which admission application does this hold belong to?
+- Why do we need a temporary seat reservation?
+- What information is required when creating a hold?
+- Do we need to store the hold expiration time?
+- What statuses can a hold have?
+- How do we identify whether a hold is active or expired?
+- Can one application have multiple hold records?
+- Which fields are mandatory?
+- Which fields can be optional?
+- Do we need to track when the hold was created or updated?
+
 Stores temporary seat reservations.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| application_id | UUID | Foreign Key |
-| status | VARCHAR(20) | NOT NULL |
-| expires_at | TIMESTAMPTZ | NOT NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column**     | **Type**    | **Constraint** |
+| -------------- | ----------- | -------------- |
+| id             | UUID        | Primary Key    |
+| application_id | UUID        | Foreign Key    |
+| status         | VARCHAR(20) | NOT NULL       |
+| expires_at     | TIMESTAMPTZ | NOT NULL       |
+| created_at     | TIMESTAMPTZ | NOT NULL       |
+| updated_at     | TIMESTAMPTZ | NOT NULL       |
 
 Possible statuses:
 
@@ -873,23 +999,41 @@ Possible statuses:
 - CANCELLED
 
 A hold is created when a student successfully reserves a seat.
+
 ### 7.2.10 payments
+
+**Database Design Questions**
+
+Before defining the attributes of the `payments` table, ask:
+
+- How do we identify a payment?
+- Which admission application does this payment belong to?
+- Should every payment have a unique payment reference?
+- What information is required to create a payment?
+- Do we need to store the payment amount and currency?
+- Do we need to store the payment gateway transaction ID?
+- Which payment methods do we need to support?
+- What payment statuses do we need to support?
+- Do we need to store the successful payment date?
+- Can a payment exist without a gateway transaction ID?
+- Which fields are mandatory?
+- Which fields can be optional?
 
 Stores payment attempts and transaction information.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| application_id | UUID | Foreign Key |
-| payment_reference | VARCHAR(100) | UNIQUE |
-| gateway_transaction_id | VARCHAR(150) | NULL |
-| amount | NUMERIC(12,2) | NOT NULL |
-| currency | VARCHAR(3) | DEFAULT 'BDT' |
-| payment_method | VARCHAR(30) | NULL |
-| status | VARCHAR(20) | NOT NULL |
-| paid_at | TIMESTAMPTZ | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
-| updated_at | TIMESTAMPTZ | NOT NULL |
+| **Column**             | **Type**      | **Constraint** |
+| ---------------------- | ------------- | -------------- |
+| id                     | UUID          | Primary Key    |
+| application_id         | UUID          | Foreign Key    |
+| payment_reference      | VARCHAR(100)  | UNIQUE         |
+| gateway_transaction_id | VARCHAR(150)  | NULL           |
+| amount                 | NUMERIC(12,2) | NOT NULL       |
+| currency               | VARCHAR(3)    | DEFAULT 'BDT'  |
+| payment_method         | VARCHAR(30)   | NULL           |
+| status                 | VARCHAR(20)   | NOT NULL       |
+| paid_at                | TIMESTAMPTZ   | NULL           |
+| created_at             | TIMESTAMPTZ   | NOT NULL       |
+| updated_at             | TIMESTAMPTZ   | NOT NULL       |
 
 Possible statuses:
 
@@ -906,19 +1050,35 @@ For example, a student may retry payment after an earlier attempt fails.
 
 ### 7.2.11 payment_events
 
+**Database Design Questions**
+
+Before defining the attributes of the `payment_events` table, ask:
+
+- How do we identify a payment event?
+- Which payment does this event belong to?
+- Does every payment event need a unique provider event ID?
+- What information do we receive from the payment gateway?
+- Do we need to store the original webhook payload?
+- What types of payment events do we need to handle?
+- How do we track whether an event has been processed?
+- Do we need to store the event received time and processed time?
+- What happens if event processing fails?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Stores payment gateway webhook events.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| payment_id | UUID | Foreign Key |
-| provider_event_id | VARCHAR(150) | UNIQUE |
-| event_type | VARCHAR(100) | NOT NULL |
-| payload | JSONB | NOT NULL |
-| processing_status | VARCHAR(20) | NOT NULL |
-| received_at | TIMESTAMPTZ | NOT NULL |
-| processed_at | TIMESTAMPTZ | NULL |
-| error_message | TEXT | NULL |
+| **Column**        | **Type**     | **Constraint** |
+| ----------------- | ------------ | -------------- |
+| id                | UUID         | Primary Key    |
+| payment_id        | UUID         | Foreign Key    |
+| provider_event_id | VARCHAR(150) | UNIQUE         |
+| event_type        | VARCHAR(100) | NOT NULL       |
+| payload           | JSONB        | NOT NULL       |
+| processing_status | VARCHAR(20)  | NOT NULL       |
+| received_at       | TIMESTAMPTZ  | NOT NULL       |
+| processed_at      | TIMESTAMPTZ  | NULL           |
+| error_message     | TEXT         | NULL           |
 
 Why do we need this table?
 
@@ -930,57 +1090,118 @@ The original event payload also helps with debugging and auditing.
 
 ### 7.2.12 admission_status_histories
 
+**Database Design Questions**
+
+Before defining the attributes of the `admission_status_histories` table, ask:
+
+- How do we identify an admission status history record?
+- Which admission application does this record belong to?
+- Why do we need to maintain status history?
+- Do we need to store the previous status?
+- Do we need to store the new status?
+- Should we record the reason for each status change?
+- Do we need to store when the status was changed?
+- Can one application have multiple status history records?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Tracks admission status transitions.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| application_id | UUID | Foreign Key |
-| previous_status | VARCHAR(30) | NULL |
-| new_status | VARCHAR(30) | NOT NULL |
-| reason | TEXT | NULL |
-| changed_at | TIMESTAMPTZ | NOT NULL |
+| **Column**      | **Type**    | **Constraint** |
+| --------------- | ----------- | -------------- |
+| id              | UUID        | Primary Key    |
+| application_id  | UUID        | Foreign Key    |
+| previous_status | VARCHAR(30) | NULL           |
+| new_status      | VARCHAR(30) | NOT NULL       |
+| reason          | TEXT        | NULL           |
+| changed_at      | TIMESTAMPTZ | NOT NULL       |
 
 Example:
 
-| Previous Status | New Status | Reason |
-|---|---|---|
-| NULL | SUBMITTED | Application created |
-| SUBMITTED | RESERVED | Seat reserved |
-| RESERVED | CONFIRMED | Payment verified |
+| **Previous Status** | **New Status** | **Reason**          |
+| ------------------- | -------------- | ------------------- |
+| NULL                | SUBMITTED      | Application created |
+| SUBMITTED           | RESERVED       | Seat reserved       |
+| RESERVED            | CONFIRMED      | Payment verified    |
 
 ### 7.2.13 audit_logs
 
+**Database Design Questions**
+
+Before defining the attributes of the `audit_logs` table, ask:
+
+- How do we identify an audit log record?
+- Which school does this log belong to?
+- Who performed the action?
+- What action was performed?
+- Which entity or record was affected?
+- Do we need to store the entity type and entity ID?
+- Should we store additional information in metadata?
+- Do we need to track when the action occurred?
+- Can the actor ID be empty for system-generated actions?
+- Which fields are mandatory?
+- Which fields can be optional?
+
 Tracks important administrative activities.
 
-| Column | Type | Constraint |
-|---|---|---|
-| id | UUID | Primary Key |
-| school_id | UUID | Foreign Key |
-| actor_id | UUID | NULL |
-| action | VARCHAR(100) | NOT NULL |
-| entity_type | VARCHAR(100) | NOT NULL |
-| entity_id | UUID | NOT NULL |
-| metadata | JSONB | NULL |
-| created_at | TIMESTAMPTZ | NOT NULL |
+| **Column**  | **Type**     | **Constraint** |
+| ----------- | ------------ | -------------- |
+| id          | UUID         | Primary Key    |
+| school_id   | UUID         | Foreign Key    |
+| actor_id    | UUID         | NULL           |
+| action      | VARCHAR(100) | NOT NULL       |
+| entity_type | VARCHAR(100) | NOT NULL       |
+| entity_id   | UUID         | NOT NULL       |
+| metadata    | JSONB        | NULL           |
+| created_at  | TIMESTAMPTZ  | NOT NULL       |
 
 Example: An administrator changes the seat capacity of Class 6 Morning Shift.
+
+### 7.2.15 Common Database Design Questions
+
+Before finalizing any database table, ask these common questions:
+
+| **Category** | **Questions** |
+| --- | --- |
+| Identification | How do we uniquely identify this record? |
+| Primary Key | What should be the primary key? |
+| Foreign Key | Which other table does this entity depend on? |
+| Required Fields | Which fields are mandatory? |
+| Optional Fields | Which fields can be NULL? |
+| Unique Constraint | Which fields or combinations must be unique? |
+| Data Type | What data type should each attribute use? |
+| Default Value | Does any field need a default value? |
+| Validation | What validation rules should be applied? |
+| Status | Does this entity need a status field? |
+| Timestamps | Do we need `created_at` and `updated_at`? |
+| Relationships | Is the relationship one-to-one, one-to-many, or many-to-many? |
+
+### 7.2.16 Recommended Database Design Workflow
+
+1. **Identify the Entity** — Identify the entity, such as Student, School, Payment, or Admission Application.
+2. **Ask Requirement Questions** — Understand how the entity works and what information it needs.
+3. **Identify Attributes** — Convert the answers into database columns.
+4. **Define Constraints** — Identify Primary Keys, Foreign Keys, UNIQUE, NOT NULL, CHECK, and DEFAULT constraints.
+5. **Define Relationships** — Determine how the entity connects to other tables.
+6. **Finalize the Table Structure** — Decide column names, data types, constraints, and relationships.
+
+**Important:** Database design should start with understanding the business requirements, not directly creating columns. First ask the questions, understand the answers, and then convert those answers into attributes and constraints.
 
 ### 7.2.14 Additional Tables
 
 These tables can be introduced when the corresponding features are required.
 
-| Table | Purpose |
-|---|---|
-| guardians | Parent or guardian information |
-| student_guardians | Many-to-many relationship between students and guardians |
-| users | Authentication information |
-| roles | User roles such as ADMIN and STAFF |
-| user_roles | User-role mapping |
-| admission_documents | Student documents and uploaded files |
-| payment_refunds | Refund transaction history |
-| notifications | Email and SMS notification history |
-| outbox_events | Reliable background event publishing |
+| **Table**           | **Purpose**                                              |
+| ------------------- | -------------------------------------------------------- |
+| guardians           | Parent or guardian information                           |
+| student_guardians   | Many-to-many relationship between students and guardians |
+| users               | Authentication information                               |
+| roles               | User roles such as ADMIN and STAFF                       |
+| user_roles          | User-role mapping                                        |
+| admission_documents | Student documents and uploaded files                     |
+| payment_refunds     | Refund transaction history                               |
+| notifications       | Email and SMS notification history                       |
+| outbox_events       | Reliable background event publishing                     |
 
 ---
 
