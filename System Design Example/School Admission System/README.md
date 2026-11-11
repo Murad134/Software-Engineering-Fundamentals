@@ -706,13 +706,12 @@ The proposed core schema contains 12 tables.
 | Audit        | audit_logs                 | Administrative activity history              |
 
 
-
 - UUID (Universally Unique Identifier) → Who is this record?
 
 - TIMESTAMPTZ (Timestamp with Time Zone) → When did this happen?
 
 - VARCHAR (Variable Character) → What text should we store?
-
+- Constraint নির্ধারণ করে একটি table-এ কী ধরনের data insert, update বা store করা যাবে।
 
 ### 7.2.2 schools
 
@@ -741,6 +740,19 @@ Stores school information.
 | email      | VARCHAR(150) | NULL           |
 | created_at | TIMESTAMPTZ  | NOT NULL       |
 | updated_at | TIMESTAMPTZ  | NOT NULL       |
+
+```sql
+CREATE TABLE schools (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    code VARCHAR(50) UNIQUE,
+    address TEXT,
+    phone VARCHAR(20),
+    email VARCHAR(150),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+```
 
 ### 7.2.3 academic_years
 
@@ -776,6 +788,25 @@ Unique constraint:
 UNIQUE (school_id, name)
 ```
 
+```sql
+CREATE TABLE academic_years (
+    id UUID PRIMARY KEY,
+    school_id UUID NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    admission_open BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT fk_academic_years_school
+        FOREIGN KEY (school_id)
+        REFERENCES schools(id),
+
+    CONSTRAINT uq_academic_year_school_name
+        UNIQUE (school_id, name)
+);
+```
+
 Example: 2027 Academic Session.
 
 ### 7.2.4 classes
@@ -804,6 +835,20 @@ Stores academic class information.
 | code       | VARCHAR(30)  | NOT NULL       |
 | created_at | TIMESTAMPTZ  | NOT NULL       |
 
+```sql
+CREATE TABLE classes (
+    id UUID PRIMARY KEY,
+    school_id UUID NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    code VARCHAR(30) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT fk_classes_school
+        FOREIGN KEY (school_id)
+        REFERENCES schools(id)
+);
+```
+
 Example: Class 6, Class 7, Class 8.
 
 ### 7.2.5 class_shifts
@@ -830,6 +875,19 @@ Stores available shifts.
 | school_id  | UUID        | Foreign Key    |
 | name       | VARCHAR(50) | NOT NULL       |
 | created_at | TIMESTAMPTZ | NOT NULL       |
+
+```sql
+CREATE TABLE class_shifts (
+    id UUID PRIMARY KEY,
+    school_id UUID NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT fk_class_shifts_school
+        FOREIGN KEY (school_id)
+        REFERENCES schools(id)
+);
+```
 
 Example:
 
@@ -876,6 +934,34 @@ Unique constraint:
 UNIQUE (academic_year_id, class_id, shift_id)
 ```
 
+```sql
+CREATE TABLE class_offerings (
+    id UUID PRIMARY KEY,
+    academic_year_id UUID NOT NULL,
+    class_id UUID NOT NULL,
+    shift_id UUID NOT NULL,
+    total_seats INTEGER CHECK (total_seats > 0),
+    admission_open BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT fk_offerings_academic_year
+        FOREIGN KEY (academic_year_id)
+        REFERENCES academic_years(id),
+
+    CONSTRAINT fk_offerings_class
+        FOREIGN KEY (class_id)
+        REFERENCES classes(id),
+
+    CONSTRAINT fk_offerings_shift
+        FOREIGN KEY (shift_id)
+        REFERENCES class_shifts(id),
+
+    CONSTRAINT uq_class_offering
+        UNIQUE (academic_year_id, class_id, shift_id)
+);
+```
+
 Example:
 
 | **Academic Year** | **Class** | **Shift** | **Total Seats** |
@@ -917,6 +1003,19 @@ Stores student identity information.
 | created_at                | TIMESTAMPTZ  | NOT NULL         |
 | updated_at                | TIMESTAMPTZ  | NOT NULL         |
 
+```sql
+CREATE TABLE students (
+    id UUID PRIMARY KEY,
+    birth_registration_number VARCHAR(17) UNIQUE NOT NULL,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100),
+    date_of_birth DATE NOT NULL,
+    gender VARCHAR(20),
+    created_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+```
+
 **Why VARCHAR(17) instead of BIGINT?**
 
 Birth Registration Numbers are identifiers, not values used for mathematical calculations.
@@ -952,6 +1051,26 @@ Stores actual admission applications.
 | status             | VARCHAR(30) | NOT NULL       |
 | submitted_at       | TIMESTAMPTZ | NOT NULL       |
 | updated_at         | TIMESTAMPTZ | NOT NULL       |
+
+```sql
+CREATE TABLE admission_applications (
+    id UUID PRIMARY KEY,
+    application_number VARCHAR(50) UNIQUE,
+    student_id UUID NOT NULL,
+    class_offering_id UUID NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    submitted_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT fk_applications_student
+        FOREIGN KEY (student_id)
+        REFERENCES students(id),
+
+    CONSTRAINT fk_applications_offering
+        FOREIGN KEY (class_offering_id)
+        REFERENCES class_offerings(id)
+);
+```
 
 Possible statuses:
 
