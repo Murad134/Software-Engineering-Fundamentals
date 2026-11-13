@@ -641,6 +641,167 @@ application_id → offering_id → offering_information
 
 তাই Transitive Dependency দূর করে Table-কে 3NF-এ Convert করতে হবে।
 
+
+### 2. Let's Understand Student Information
+
+Consider the following columns from the initial `admission_applications` table:
+
+| Application ID (PK) | Birth Registration No | Student Name |
+|---|---|---|
+| A001 | 20001234567890123 | Murad Hosen |
+| A002 | 20001234567890124 | Rahim Ahmed |
+| A003 | 20001234567890125 | Karim Hasan |
+
+Now consider these two Functional Dependencies:
+
+**First Dependency:**
+
+```text
+application_id → birth_registration_no
+```
+
+**What does this mean?**
+
+- Every Application ID identifies one student's Birth Registration Number.
+- For example, `A001` identifies Birth Registration No `20001234567890123`.
+
+**Second Dependency:**
+
+```text
+birth_registration_no → student_name
+```
+
+**What does this mean?**
+
+- Every Birth Registration Number identifies one student's name.
+- For example, `20001234567890123` identifies `Murad Hosen`.
+
+#### Understanding the Dependency Flow
+
+Now connect these two dependencies:
+
+```text
+Application ID (Primary Key)
+          |
+          | Determines
+          v
+Birth Registration No (Non-key)
+          |
+          | Determines
+          v
+Student Name (Non-key)
+```
+
+For example:
+
+```text
+A001
+  |
+  v
+20001234567890123
+  |
+  v
+Murad Hosen
+```
+
+**Notice what happens:**
+
+1. Application ID determines Birth Registration Number.
+2. Birth Registration Number determines Student Name.
+3. Therefore, Application ID indirectly determines Student Name through Birth Registration Number.
+
+This is called **Transitive Dependency**.
+
+**In simple words:**
+
+Student Name depends on Birth Registration Number, not directly on Application ID.
+
+**Important Assumption:**
+
+Each Birth Registration Number must uniquely identify one student, and the same student name must be maintained consistently.
+
+---
+
+#### 3. Why Is This a Problem?
+
+Imagine Murad applies to two different schools.
+
+Your `admission_applications` table might look like this:
+
+| Application ID | Birth Registration No | Student Name | School |
+|---|---|---|---|
+| A001 | 20001234567890123 | Murad Hosen | ABC School |
+| A004 | 20001234567890123 | Murad Hosen | XYZ School |
+
+**Notice:**
+
+- The same Birth Registration Number is stored twice.
+- The same Student Name is stored twice.
+- Student information is duplicated across multiple application records.
+
+This creates some database problems called **Data Anomalies**.
+
+#### 1. Update Anomaly
+
+If Murad changes his name, you need to update his name in multiple rows.
+
+For example:
+
+| Application ID | Birth Registration No | Student Name | School |
+|---|---|---|---|
+| A001 | 20001234567890123 | Murad Hossain | ABC School |
+| A004 | 20001234567890123 | Murad Hosen | XYZ School |
+
+Now the same student has two different names in the database.
+
+This creates data inconsistency.
+
+#### 2. Insertion Anomaly
+
+You cannot easily store a student's information without creating an admission application.
+
+For example:
+
+If a new student registers in the system but has not applied to any school yet, you cannot store their information in this table without creating an application record.
+
+#### 3. Deletion Anomaly
+
+If you delete Murad's last application, you may also lose his student information.
+
+For example:
+
+If you delete application `A001` and `A004`, Murad's Birth Registration Number and Student Name will also disappear from the database.
+
+**That's why we separate Student information from Application information.**
+
+#### Solution: Create a Separate Students Table
+
+To remove this problem, we create a separate `students` table.
+
+**Table 1: students**
+
+| Student ID (PK) | Birth Registration No (Unique) | Student Name |
+|---|---|---|
+| S001 | 20001234567890123 | Murad Hosen |
+| S002 | 20001234567890124 | Rahim Ahmed |
+| S003 | 20001234567890125 | Karim Hasan |
+
+**Table 2: admission_applications**
+
+| Application ID (PK) | Student ID (FK) | School |
+|---|---|---|
+| A001 | S001 | ABC School |
+| A004 | S001 | XYZ School |
+
+Now:
+
+- Student information is stored only once in the `students` table.
+- Multiple applications can reference the same Student ID.
+- If a student's name changes, we only need to update one record.
+- Student information can exist even if the student has not submitted an application.
+
+**Result:** Student information is separated from Application information, reducing data duplication and preventing update, insertion and deletion anomalies.
+
 ## Step 3.1: 3NF-এ Convert করা
 
 **ধাপ ১: Student Information আলাদা করা**
