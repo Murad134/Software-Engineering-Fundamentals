@@ -865,6 +865,27 @@ Student এবং Offering-এর Transitive Dependency দূর করা হ�
 
 **মনে রাখবে:** Hold Table আলাদা করা শুধু 3NF-এর কারণে বাধ্যতামূলক নয়। এটি আলাদা Lifecycle এবং একাধিক Historical Hold সংরক্ষণের Business Requirement অনুযায়ী করা হয়েছে।
 
+
+```sql
+CREATE TABLE admission_applications (
+    application_id VARCHAR(20) PRIMARY KEY,
+    application_no VARCHAR(20) UNIQUE NOT NULL,
+
+    student_id VARCHAR(20) NOT NULL,
+    offering_id VARCHAR(20) NOT NULL,
+
+    application_status VARCHAR(30) NOT NULL,
+
+    -- Foreign Key Constraints
+    CONSTRAINT fk_application_student
+        FOREIGN KEY (student_id)
+        REFERENCES students(student_id),
+
+    CONSTRAINT fk_application_offering
+        FOREIGN KEY (offering_id)
+        REFERENCES class_offerings(offering_id)
+);
+```
 ---
 
 # 8. Table 5: payments

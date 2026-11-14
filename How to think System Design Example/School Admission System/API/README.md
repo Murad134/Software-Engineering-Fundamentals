@@ -308,6 +308,103 @@ Student একটি Available Class Offering-এর জন্য Seat Reserve �
 
 ### Important: Seat Reservation Concurrency
 
+Frontend থেকে `POST` request পাঠানোর সময় `Idempotency-Key` request header হিসেবে পাঠানো হবে।
+
+#### 9.2 Submit an Admission Application
+
+Student admission application submit করতে পারবে।
+
+**Endpoint:**
+
+```http
+POST /api/v1/applications
+```
+
+**Frontend Example:**
+
+```js
+const submitApplication = async (formData) => {
+  const idempotencyKey = crypto.randomUUID();
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/applications`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({
+        offeringId: formData.offeringId,
+        student: {
+          name: formData.student.name,
+          dateOfBirth: formData.student.dateOfBirth,
+          gender: formData.student.gender,
+        },
+        guardian: {
+          name: formData.guardian.name,
+          phone: formData.guardian.phone,
+        },
+      }),
+    }
+  );
+
+  return response.json();
+};
+```
+
+#### 9.3 Reserve a Seat
+
+Student একটি available class offering-এর জন্য seat reserve করতে পারবে।
+
+**Endpoint:**
+
+```http
+POST /api/v1/reservations
+```
+
+**Frontend Example:**
+
+```js
+const reserveSeat = async (applicationId, offeringId) => {
+  const idempotencyKey = crypto.randomUUID();
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/reservations`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({
+        applicationId,
+        offeringId,
+      }),
+    }
+  );
+
+  return response.json();
+};
+```
+
+#### Example Usage
+
+```js
+const handleReserveSeat = async () => {
+  try {
+    const result = await reserveSeat(501, 101);
+
+    console.log(result);
+  } catch (error) {
+    console.error("Seat reservation failed:", error);
+  }
+};
+```
+
+
+
+
 Seat Reservation তৈরি করার সময় System-কে Atomicভাবে Available Seat Check এবং Seat Reserve করতে হবে।
 
 একই Seat যেন একাধিক Student Reserve করতে না পারে, তা নিশ্চিত করতে হবে।
