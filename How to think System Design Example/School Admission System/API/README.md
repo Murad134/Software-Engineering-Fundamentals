@@ -353,6 +353,9 @@ const submitApplication = async (formData) => {
 };
 ```
 
+- fetch() → Backend API-তে HTTP request পাঠানোর জন্য ব্যবহার করা হয়। এখানে POST /api/v1/applications endpoint-এ admission data পাঠাচ্ছে।
+- JSON.stringify() → JavaScript object-কে JSON string-এ convert করে, কারণ HTTP request-এর body সাধারণত JSON format-এ পাঠানো হয়।
+
 #### 9.3 Reserve a Seat
 
 Student একটি available class offering-এর জন্য seat reserve করতে পারবে।
