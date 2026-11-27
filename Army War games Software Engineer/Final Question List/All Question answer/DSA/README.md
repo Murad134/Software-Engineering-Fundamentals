@@ -147,7 +147,8 @@ A Binary Search Tree (BST) is a type of Binary Tree where each node has at most 
 | Traversal | Visits all nodes in the tree. |
 
 ---
-
+## graph
+A graph is a non-linear data structure consisting of vertices (nodes) and edges (connections). It is used to represent relationships between different objects. Unlike arrays and linked lists, graphs do not store elements in a fixed sequential order.
 ## 9. Difference Between Graph and Tree
 
 | Graph | Tree |
