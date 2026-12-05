@@ -344,3 +344,38 @@ Greedy Algorithm and Dynamic Programming are two algorithmic techniques used to 
 | Examples: Kruskal's, Prim's, Huffman Coding. | Examples: 0/1 Knapsack, Fibonacci, Longest Common Subsequence (LCS). |
 
 **In short:** Greedy makes the best immediate choice, whereas Dynamic Programming solves and reuses smaller subproblems to find the overall solution.
+
+---
+
+## 18. What is a Minimum Spanning Tree (MST)? Explain Prim's and Kruskal's Algorithms.
+
+A **Minimum Spanning Tree (MST)** is a spanning tree of a connected, undirected, weighted graph that connects every vertex without forming a cycle and has the minimum possible total edge weight.
+
+### Properties of an MST
+
+- It connects all vertices in the graph.
+- It contains exactly `V - 1` edges, where `V` is the number of vertices.
+- It contains no cycles.
+- Its total edge weight is as small as possible among all spanning trees of the graph.
+
+**Example:** For edges `A-B (1)`, `B-C (2)`, `A-C (3)`, and `C-D (4)`, an MST contains `A-B`, `B-C`, and `C-D`. It connects all four vertices without a cycle, and its total weight is `1 + 2 + 4 = 7`.
+
+### Difference Between Prim's and Kruskal's Algorithms
+
+Both are greedy algorithms used to find an MST.
+
+| Basis | Prim's Algorithm | Kruskal's Algorithm |
+|---|---|---|
+| **Approach** | Grows one tree step by step. | Starts with separate components and merges them into a tree. |
+| **Edge selection** | Selects the cheapest edge connecting the current tree to a vertex outside it. | Selects the globally cheapest edge that does not create a cycle. |
+| **Starting point** | Starts from any vertex. | Does not require a starting vertex. |
+| **Data structure** | Usually uses a priority queue (min-heap). | Uses a Disjoint Set (Union-Find). |
+| **Cycle handling** | Adds an unvisited vertex, avoiding cycles. | Explicitly checks for cycles before adding an edge. |
+| **Graph suitability** | Often preferred for dense graphs. | Often preferred for sparse graphs. |
+| **Time complexity** | `O(E log V)` with an adjacency list and binary min-heap. | `O(E log E)`, dominated by sorting the edges. |
+| **Selection type** | Vertex-based growth. | Edge-based selection. |
+
+**Easy way to remember:**
+
+- **Prim's:** Grow one tree from a starting vertex.
+- **Kruskal's:** Pick the cheapest edges and merge components without creating cycles.
